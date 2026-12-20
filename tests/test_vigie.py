@@ -94,6 +94,45 @@ def test_ciphertext_hidden_in_valid_zip(tmp_path: Path):
         assert heuristic_verdict(analyze(str(tmp_path / name))).suspicious is bad
 
 
+def _locked_zip(path: Path, method: int | None = None) -> None:
+    """ZIP dont l'entrée est marquée « mot de passe », ou compressée par une méthode inconnue."""
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("releve.pdf", os.urandom(40000))
+    b = bytearray(path.read_bytes())
+    for at in (b.find(b"PK\x03\x04") + 6, b.find(b"PK\x01\x02") + 8):
+        if method is None:
+            b[at] |= 1
+        else:
+            b[at + 2] = method
+    path.write_bytes(bytes(b))
+
+
+def test_password_zip_is_not_accused_unless_it_replaces_a_document(tmp_path: Path):
+    _locked_zip(tmp_path / "prive.zip")
+    p = analyze(str(tmp_path / "prive.zip"))
+    assert p.inner_locked and not heuristic_verdict(p).suspicious
+    (tmp_path / "avant.txt").write_text("compte rendu de la réunion\n" * 500, encoding="utf-8")
+    assert heuristic_verdict(p, analyze(str(tmp_path / "avant.txt"))).suspicious
+
+
+def test_zip_with_unsupported_method_is_unverifiable_not_broken(tmp_path: Path):
+    _locked_zip(tmp_path / "a.zip", method=93)  # Zstandard
+    assert not heuristic_verdict(analyze(str(tmp_path / "a.zip"))).suspicious
+
+
+def test_decompression_bomb_is_bounded(tmp_path: Path, monkeypatch):
+    from vigie import formats
+
+    monkeypatch.setattr(formats, "EXPAND_MAX", 1 << 20)
+    with zipfile.ZipFile(tmp_path / "b.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("zeros.bin", bytes(8 << 20))
+    (tmp_path / "b.gz").write_bytes(gzip.compress(bytes(8 << 20)))
+    for name in ("b.zip", "b.gz"):
+        p = analyze(str(tmp_path / name))
+        assert (p.structure_ok, p.deep_valid) == (1.0, 0.5)
+        assert not heuristic_verdict(p).suspicious
+
+
 def test_compressed_resources_in_old_office_file_are_legitimate():
     """Régression : 13 % de vrais fichiers intacts étaient accusés (images dans PowerPoint...)."""
     from vigie.features import ContentProfile

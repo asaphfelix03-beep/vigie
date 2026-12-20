@@ -54,6 +54,30 @@ flowchart LR
 | `workloads.py` | 10 charges légitimes difficiles | Les faux positifs se mesurent, ils ne se supposent pas |
 | `bench.py` | Banc d'essai reproductible | Séparation par fichier d'origine ; corpus des scénarios distincts de celui de l'entraînement ; validation sur de vrais fichiers publics |
 
+## Moteur Rust (version 2, en cours)
+
+`moteur/` réécrit l'analyse de contenu, les règles et la corrélation, en vue d'un service Windows
+permanent. La forêt aléatoire n'est pas reprise. L'application 1.1 n'utilise pas encore ce moteur.
+
+Il ne détecte pas mieux : il rend **les mêmes verdicts**. Il lit les mêmes blocs que la version Python
+(le générateur aléatoire de NumPy est reproduit), et `tests/test_moteur.py` compare les deux sur chaque
+fichier et chaque événement. Le 20 décembre 2026 :
+
+| Comparaison | Cas | Écarts |
+|---|---|---|
+| Vrais fichiers installés sur un PC, intacts | 2 274 | 0 |
+| Variantes normales et attaquées de 350 d'entre eux, avec et sans pré-image | 7 152 | 0 |
+| Alertes sur 16 attaques et 10 usages normaux, événement par événement | 26 scénarios | 0 |
+
+| Coût, même PC | Python | Rust |
+|---|---|---|
+| Mémoire, 3 770 fichiers indexés | 278 Mo | 3 Mo |
+| Démarrage et index de ces fichiers | 7,7 s | 1,6 s |
+| Analyse d'un fichier, médiane | 1,45 ms | 0,60 ms |
+
+Sûreté : `unsafe` interdit dans ce code, débordements contrôlés, lectures et décompressions bornées ;
+une panique d'un décodeur tiers vaut « non vérifiable » et n'arrête pas la surveillance.
+
 ## Caractéristiques de contenu
 
 | Caractéristique | Ce qu'elle capte |

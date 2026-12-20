@@ -340,13 +340,6 @@ def _png_chunks_valid(path: str) -> bool:
                 return True
 
 
-def _stream_valid(opener, path: str) -> bool:
-    with opener(path, "rb") as f:
-        while f.read(1 << 20):
-            pass
-    return True
-
-
 def _tri(ok: Optional[bool]) -> float:
     return 0.5 if ok is None else float(ok)
 
@@ -378,8 +371,8 @@ def check_structure(fmt: str, path: str, head: bytes, tail: bytes, size: int, de
                 return 0.0, 0.0
             if not deep:
                 return 1.0, 0.5
-            with zipfile.ZipFile(path) as z:
-                return 1.0, float(z.testzip() is None)
+            ok = formats.zip_ok(path)
+            return (0.0, 0.0) if ok is False else (1.0, _tri(ok))
         if fmt == "png":
             ok = b"IEND" in tail[-64:]
             if not deep:
@@ -414,7 +407,8 @@ def check_structure(fmt: str, path: str, head: bytes, tail: bytes, size: int, de
             import gzip
 
             opener = {"gzip": gzip.open, "bzip2": bz2.open, "xz": lzma.open}[fmt]
-            return 1.0, float(_stream_valid(opener, path))
+            with opener(path, "rb") as f:
+                return 1.0, 0.5 if formats.drain(f, formats.EXPAND_MAX) is None else 1.0
         if fmt == "text" and head[:2] not in _UTF16_BOM:
             # Un texte dont un bloc devient binaire ET désordonné est corrompu. Binaire seulement :
             # les vrais fichiers contiennent parfois des tableaux de zéros ou des caractères de contrôle.

@@ -94,6 +94,16 @@ vigie watch C:\Donnees --honeyfiles --sensor etw --response suspend  # administr
 
 `--honeyfiles` crée des fichiers-pièges dans le dossier surveillé.
 
+Le moteur de la version 2, en Rust, est dans `moteur/` (pas encore utilisé par l'application) :
+
+```powershell
+cd moteur
+cargo build --release
+```
+
+Avec la chaîne `x86_64-pc-windows-gnu`, l'édition de liens échoue si le chemin du projet contient un
+accent : donner alors un dossier sans accent dans la variable `CARGO_TARGET_DIR`.
+
 ### Comment ça marche
 
 1. **Contenu** : entropie et test du χ² sur 32 blocs ; structure interne des PDF, Office, images et

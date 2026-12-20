@@ -25,6 +25,8 @@ import numpy as np
 _FREESECT, _FATSECT, _SPECIAL = 0xFFFFFFFF, 0xFFFFFFFD, 0xFFFFFFFA
 INNER_SAMPLE = 64 * 1024
 INNER_ENTRIES = 12
+EXPAND_MAX = 256 << 20  # au-delà, le contenu décompressé n'est plus vérifié
+ZIP_METHODS = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2)
 PDF_STREAMS, PDF_STREAM_READ = 16, 512 * 1024
 
 
@@ -213,6 +215,33 @@ def pdf_ok(path: str, tail: bytes, size: int) -> Optional[bool]:
 # ---------------------------------------------------------------------------
 # Contenu des archives
 # ---------------------------------------------------------------------------
+def drain(f, budget: int) -> Optional[int]:
+    """Lit jusqu'au bout (donc vérifie le CRC final). Rend le budget restant, None s'il est épuisé."""
+    while chunk := f.read(1 << 20):
+        budget -= len(chunk)
+        if budget < 0:
+            return None
+    return budget
+
+
+def zip_ok(path: str) -> Optional[bool]:
+    """CRC de chaque entrée lisible. Mot de passe ou méthode inconnue : non vérifiable, pas cassé."""
+    budget, unknown = EXPAND_MAX, False
+    with zipfile.ZipFile(path) as z:
+        for i in z.infolist():
+            if i.flag_bits & 1 or i.compress_type not in ZIP_METHODS:
+                unknown = True
+                continue
+            try:
+                with z.open(i) as f:
+                    budget = drain(f, budget)
+            except zipfile.BadZipFile:
+                return False
+            if budget is None:
+                return None
+    return None if unknown else True
+
+
 def inner_samples(fmt: str, path: str) -> tuple[list[tuple[str, bytes]], bool]:
     """Débuts décompressés des fichiers contenus dans une archive, et présence d'un mot de passe.
 
@@ -221,7 +250,7 @@ def inner_samples(fmt: str, path: str) -> tuple[list[tuple[str, bytes]], bool]:
         with zipfile.ZipFile(path) as z:
             infos = [i for i in z.infolist() if i.file_size >= 1024]
             locked = any(i.flag_bits & 1 for i in infos)
-            infos = [i for i in infos if not i.flag_bits & 1]
+            infos = [i for i in infos if not i.flag_bits & 1 and i.compress_type in ZIP_METHODS]
             out = []
             for i in infos[:: max(1, -(-len(infos) // INNER_ENTRIES))]:
                 with z.open(i) as f:

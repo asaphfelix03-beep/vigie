@@ -1,0 +1,22 @@
+[package]
+name = "vigie-moteur"
+version = "2.0.0-alpha.1"
+edition = "2024"
+license = "MIT"
+description = "Moteur de détection de rançongiciel de Vigie : validité du format, bloc par bloc, avant/après"
+
+[dependencies]
+bzip2 = "0.6.1"
+flate2 = "1.1.11"
+lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz"] }
+regex = { version = "1.13.2", default-features = false, features = ["std", "perf"] }
+serde_json = "1.0.157"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+# Les fichiers analysés ne sont pas fiables : un débordement doit se voir, jamais passer en silence.
+overflow-checks = true
+lto = true
+codegen-units = 1
