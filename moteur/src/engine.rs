@@ -162,9 +162,8 @@ impl Engine {
     /// L'échantillon lu diffère de l'empreinte connue : le contenu a changé sans écriture signalée.
     pub fn changed(&self, path: &Path) -> bool {
         let Some(b) = self.before.get(&key(path)) else { return false };
-        analyze(path, false).is_ok_and(|p| {
-            p.size != b.size || p.format != b.format || p.entropy != b.entropy || p.uniform != b.uniform
-        })
+        analyze(path, false)
+            .is_ok_and(|p| p.size != b.size || p.format != b.format || p.entropy != b.entropy || p.uniform != b.uniform)
     }
 
     /// Dossier renommé : ses fichiers restent connus.

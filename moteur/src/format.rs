@@ -20,12 +20,13 @@ formats! {
     Jpeg "jpeg", Gif "gif", Webp "webp", Mp4 "mp4", Mp3 "mp3", Pdf "pdf", Ole "ole", Rtf "rtf",
     Sqlite "sqlite", Pe "pe", Elf "elf", Bmp "bmp", Riff "riff", Matroska "matroska", Ogg "ogg",
     Flac "flac", Asf "asf", Cab "cab", Swf "swf", Woff "woff", Woff2 "woff2", Tiff "tiff", Psd "psd",
-    Biff "biff", Keepass "keepass", Text "text", Unknown "unknown",
+    Biff "biff", Keepass "keepass", Tar "tar", Zlib "zlib", MsDelta "msdelta", Text "text", Unknown "unknown",
 }
 
 use Format::*;
 
 const SIGNATURES: &[(Format, usize, &[u8])] = &[
+    (Tar, 257, b"ustar"), // en premier : un nom de fichier commençant par « BM » n'est pas un BMP
     (Zip, 0, b"PK\x03\x04"),
     (Zip, 0, b"PK\x05\x06"),
     (Gzip, 0, b"\x1f\x8b\x08"),
@@ -72,6 +73,7 @@ const SIGNATURES: &[(Format, usize, &[u8])] = &[
     (Biff, 0, b"\x09\x08\x08\x00"),
     (Biff, 0, b"\x09\x08\x10\x00"),
     (Keepass, 0, b"\x03\xd9\xa2\x9a"),
+    (MsDelta, 4, b"PA30"), // correctif différentiel de Windows (WinSxS), compressé
 ];
 
 pub fn is_utf16(head: &[u8]) -> bool {
@@ -82,11 +84,32 @@ pub fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
 }
 
+/// Flux zlib brut : en-tête valide, et le début se décompresse sans erreur.
+fn is_zlib(head: &[u8]) -> bool {
+    if head.len() < 2 || head[0] != 0x78 || (u16::from(head[0]) << 8 | u16::from(head[1])) % 31 != 0 {
+        return false;
+    }
+    let input = &head[..head.len().min(4096)];
+    let (mut d, mut out) = (flate2::Decompress::new(true), vec![0u8; 64 * 1024]);
+    loop {
+        let (i, o) = (d.total_in(), d.total_out());
+        match d.decompress(&input[i as usize..], &mut out, flate2::FlushDecompress::None) {
+            Err(_) => return false,
+            Ok(flate2::Status::StreamEnd) => return true,
+            Ok(_) if (d.total_in(), d.total_out()) == (i, o) => return true,
+            Ok(_) => {}
+        }
+    }
+}
+
 pub fn detect(head: &[u8]) -> Format {
     for &(f, at, sig) in SIGNATURES {
         if head.get(at..).is_some_and(|h| h.starts_with(sig)) {
             return f;
         }
+    }
+    if is_zlib(head) {
+        return Zlib;
     }
     if is_utf16(head) {
         return Text;
@@ -131,7 +154,7 @@ impl Format {
     }
 
     pub fn is_archive(self) -> bool {
-        matches!(self, Zip | Gzip | SevenZip | Bzip2 | Xz | Zstd | Rar)
+        matches!(self, Zip | Gzip | Zlib | SevenZip | Bzip2 | Xz | Zstd | Rar)
     }
 
     /// Une structure vérifiée suffit à expliquer des blocs très compressés.
@@ -141,7 +164,7 @@ impl Format {
 
     /// Le contrôle d'intégrité (CRC, chaînage) porte sur la totalité du contenu.
     pub fn is_self_checked(self) -> bool {
-        matches!(self, Zip | Gzip | Bzip2 | Xz | Png | Gif | Jpeg)
+        matches!(self, Zip | Gzip | Zlib | Bzip2 | Xz | Png | Gif | Jpeg)
     }
 
     /// Le contenu n'est jamais statistiquement uniforme : un seul bloc aléatoire trahit un chiffrement.

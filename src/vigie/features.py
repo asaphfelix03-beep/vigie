@@ -60,6 +60,7 @@ _PRINTABLE_MASK[0x80:0xC0] = True  # octets de continuation UTF-8
 
 # (format, décalage, signature)
 SIGNATURES: list[tuple[str, int, bytes]] = [
+    ("tar", 257, b"ustar"),  # en premier : un nom de fichier commençant par « BM » n'est pas un BMP
     ("zip", 0, b"PK\x03\x04"),
     ("zip", 0, b"PK\x05\x06"),
     ("gzip", 0, b"\x1f\x8b\x08"),
@@ -103,13 +104,14 @@ SIGNATURES: list[tuple[str, int, bytes]] = [
     *(("biff", 0, sig) for sig in (b"\x09\x00\x04\x00", b"\x09\x02\x06\x00", b"\x09\x04\x06\x00",
                                    b"\x09\x08\x08\x00", b"\x09\x08\x10\x00")),
     ("keepass", 0, b"\x03\xd9\xa2\x9a"),
+    ("msdelta", 4, b"PA30"),  # correctif différentiel de Windows (WinSxS), compressé
 ]
 
 _UTF16_BOM = (b"\xff\xfe", b"\xfe\xff")
 
 # Formats dont le contenu est légitimement à haute entropie.
 HIGH_ENTROPY_FORMATS = frozenset(
-    {"zip", "gzip", "7z", "bzip2", "xz", "zstd", "rar", "png", "jpeg", "gif", "webp", "mp4", "mp3", "pdf"}
+    {"zip", "gzip", "zlib", "7z", "bzip2", "xz", "zstd", "rar", "png", "jpeg", "gif", "webp", "mp4", "mp3", "pdf"}
 )
 
 _TEXT_EXT = (
@@ -180,7 +182,7 @@ NON_UNIFORM_FORMATS = frozenset({"jpeg", "text", "bmp", "sqlite", "rtf"})
 # Formats dont une structure vérifiée suffit à expliquer des blocs très compressés.
 CONTAINER_FORMATS = HIGH_ENTROPY_FORMATS | {"ole"}
 # Formats dont le contrôle (CRC, chaînage) porte sur la totalité du contenu.
-SELF_CHECKED_FORMATS = frozenset({"zip", "gzip", "bzip2", "xz", "png", "gif", "jpeg"})
+SELF_CHECKED_FORMATS = frozenset({"zip", "gzip", "zlib", "bzip2", "xz", "png", "gif", "jpeg"})
 
 
 @dataclass
@@ -280,6 +282,13 @@ def detect_magic(head: bytes) -> str:
     for name, off, sig in SIGNATURES:
         if head[off : off + len(sig)] == sig:
             return name
+    # Flux zlib brut : en-tête valide, et le début se décompresse sans erreur.
+    if len(head) > 1 and head[0] == 0x78 and (head[0] << 8 | head[1]) % 31 == 0:
+        try:
+            zlib.decompressobj().decompress(head[:4096])
+            return "zlib"
+        except zlib.error:
+            pass
     if head[:2] in _UTF16_BOM:
         return "text"
     if b"%PDF-" in head[:1024]:  # la norme PDF tolère un préfixe
@@ -409,6 +418,17 @@ def check_structure(fmt: str, path: str, head: bytes, tail: bytes, size: int, de
             opener = {"gzip": gzip.open, "bzip2": bz2.open, "xz": lzma.open}[fmt]
             with opener(path, "rb") as f:
                 return 1.0, 0.5 if formats.drain(f, formats.EXPAND_MAX) is None else 1.0
+        if fmt == "zlib":
+            zlib.decompressobj().decompress(head)
+            if not deep:
+                return 1.0, 0.5
+            ok = formats.zlib_ok(path)
+            return (0.0, 0.0) if ok is False else (1.0, _tri(ok))
+        if fmt == "tar":
+            if not deep:
+                return float(formats.tar_header_ok(head[:512])), 0.5
+            ok = formats.tar_ok(path, size)
+            return _tri(ok), _tri(ok)
         if fmt == "text" and head[:2] not in _UTF16_BOM:
             # Un texte dont un bloc devient binaire ET désordonné est corrompu. Binaire seulement :
             # les vrais fichiers contiennent parfois des tableaux de zéros ou des caractères de contrôle.
@@ -488,7 +508,7 @@ def analyze(path: str, deep: bool = True) -> Optional[ContentProfile]:
     )
 
 
-ARCHIVE_FORMATS = frozenset({"zip", "gzip", "7z", "bzip2", "xz", "zstd", "rar"})
+ARCHIVE_FORMATS = frozenset({"zip", "gzip", "zlib", "7z", "bzip2", "xz", "zstd", "rar"})
 
 
 def format_shift(before: ContentProfile, after: ContentProfile) -> bool:

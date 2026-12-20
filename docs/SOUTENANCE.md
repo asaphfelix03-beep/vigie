@@ -3,7 +3,8 @@
 ## Message à retenir
 
 > Chercher des fichiers « aléatoires » ne suffit plus. Vigie vérifie si un fichier est encore valide :
-> sur 989 vrais fichiers, il reconnaît 99,4 % des fichiers attaqués et n'accuse à tort que 2 cas sur 4 380.
+> sur 989 vrais fichiers, il reconnaît 99,4 % des fichiers attaqués et n'accuse à tort que 2 cas sur 4 380 ;
+> sur 1 156 fichiers chiffrés par 30 vrais rançongiciels (NapierOne), 97,9 % sans même l'original.
 > Avec la protection renforcée, il gèle le programme qui chiffre, même quand celui-ci contourne le
 > capteur (projection en mémoire, renommage). Et n'importe qui peut s'en servir.
 

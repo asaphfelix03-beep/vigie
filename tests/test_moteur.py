@@ -13,7 +13,9 @@ import lzma
 import os
 import random
 import subprocess
+import tarfile
 import zipfile
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -120,6 +122,23 @@ def _zip(method: int, *members: bytes) -> bytes:
     return b.getvalue()
 
 
+def _tar(*members: bytes, fmt: int = tarfile.PAX_FORMAT) -> bytes:
+    """Plusieurs fichiers, un dossier et un lien : chaque type d'en-tête est parcouru."""
+    b = io.BytesIO()
+    with tarfile.open(fileobj=b, mode="w", format=fmt) as t:
+        t.addfile(_info("dossier", tarfile.DIRTYPE))
+        for i, m in enumerate(members * 8):
+            t.addfile(_info(f"dossier/fichier-{i}", size=len(m)), io.BytesIO(m))
+        t.addfile(_info("lien", tarfile.SYMTYPE))
+    return b.getvalue()
+
+
+def _info(name: str, kind: bytes = tarfile.REGTYPE, size: int = 0) -> tarfile.TarInfo:
+    info = tarfile.TarInfo(name)
+    info.type, info.size, info.linkname = kind, size, "dossier" if kind == tarfile.SYMTYPE else ""
+    return info
+
+
 def test_damaged_and_hostile_files(tmp_path: Path):
     """Archives abîmées, tronquées, piégées : mêmes réponses, et aucun arrêt du moteur."""
     text, rnd = b"le rapport du projet " * 3000, os.urandom(50000)
@@ -133,6 +152,9 @@ def test_damaged_and_hostile_files(tmp_path: Path):
         "a.bz2": bz2.compress(text), "two.bz2": bz2.compress(text) + bz2.compress(rnd), "junk.bz2": bz2.compress(text) + b"junk",
         "a.xz": lzma.compress(text), "two.xz": lzma.compress(text) + lzma.compress(rnd),
         "empty.txt": b"", "one.txt": b"a", "utf16.txt": text.decode().encode("utf-16"),
+        "a.zlib": zlib.compress(text), "rnd.zlib": zlib.compress(rnd), "junk.zlib": zlib.compress(text) + b"junk",
+        "a.tar": _tar(text, rnd), "gnu.tar": _tar(text, rnd, fmt=tarfile.GNU_FORMAT), "a.tgz": gzip.compress(_tar(text, rnd)),
+        "patch.dll": b"\x12\x34\x56\x78PA30" + rnd,
     }
     rng = random.Random(3)
     with Moteur("analyser") as m:

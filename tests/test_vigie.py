@@ -314,3 +314,29 @@ def test_empty_document_is_not_accused(tmp_path: Path):
     empty = tmp_path / "vide.docx"
     empty.write_bytes(b"")
     assert heuristic_verdict(analyze(str(p)), analyze(str(empty))).suspicious
+
+
+def test_tar_zlib_and_windows_patches_are_recognised(tmp_path: Path):
+    """Faux positifs trouvés sur NapierOne : tar de fichiers compressés, flux zlib, correctifs PA30."""
+    import tarfile
+    import zlib
+    text, rnd = b"le rapport du projet " * 3000, os.urandom(60000)
+    b = io.BytesIO()
+    with tarfile.open(fileobj=b, mode="w") as t:
+        for i, m in enumerate([text[: 3000 + i] for i in range(40)] + [rnd]):
+            info = tarfile.TarInfo(f"f{i}")
+            info.size = len(m)
+            t.addfile(info, io.BytesIO(m))
+    healthy = {"a.tar": b.getvalue(), "a.tgz": gzip.compress(b.getvalue()), "a.zlib": zlib.compress(text),
+               "patch.dll": b"\x12\x34\x56\x78PA30" + rnd}
+    for name, data in healthy.items():
+        (tmp_path / name).write_bytes(data)
+        assert not heuristic_verdict(analyze(str(tmp_path / name))).suspicious, name
+    # Chiffré rangé dans un flux zlib valide, et tar chiffré un bloc sur deux après le premier.
+    (tmp_path / "cache.zlib").write_bytes(zlib.compress(rnd))
+    tar = bytearray(healthy["a.tar"])
+    for off in range(4096, len(tar) - 4096, 8192):
+        tar[off : off + 4096] = os.urandom(4096)
+    (tmp_path / "chiffre.tar").write_bytes(tar)
+    for name in ("cache.zlib", "chiffre.tar"):
+        assert heuristic_verdict(analyze(str(tmp_path / name))).suspicious, name

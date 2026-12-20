@@ -200,6 +200,7 @@ fn stream<'a>(fmt: Format, src: &'a Source, len: u64) -> Option<Box<dyn Read + '
         Format::Gzip => Box::new(Gzip { inner: Some(flate2::bufread::GzDecoder::new(raw)) }),
         Format::Bzip2 => Box::new(Bzip2 { inner: Some(bzip2::bufread::BzDecoder::new(raw)) }),
         Format::Xz => Box::new(lzma_rust2::XzReader::new_mem_limit(raw, true, XZ_MEMORY_KIB)),
+        Format::Zlib => Box::new(flate2::bufread::ZlibDecoder::new(raw)),
         _ => return None,
     })
 }
@@ -219,6 +220,28 @@ pub fn stream_check(fmt: Format, src: &Source, deep: bool) -> io::Result<Check> 
         }
         if total > EXPAND_MAX {
             return Ok(Check::Unverifiable);
+        }
+    }
+}
+
+/// Flux zlib : décompression intégrale, qui vérifie la somme Adler-32 finale. Tronqué : cassé.
+/// En mode rapide, seul le début doit se décompresser sans erreur.
+pub fn zlib_check(src: &Source, deep: bool) -> io::Result<Check> {
+    let len = if deep { src.size } else { src.size.min(4096) };
+    let (mut r, mut d, mut out) = (src.slice(0, len), flate2::Decompress::new(true), vec![0u8; 1 << 20]);
+    loop {
+        let input = r.fill_buf()?;
+        let (n, i, o) = (input.len(), d.total_in(), d.total_out());
+        let status = d.decompress(input, &mut out, flate2::FlushDecompress::None).map_err(|_| bad("zlib"))?;
+        r.consume((d.total_in() - i) as usize);
+        if status == flate2::Status::StreamEnd {
+            return Ok(if deep { Check::Ok } else { Check::Unverifiable });
+        }
+        if d.total_out() > EXPAND_MAX {
+            return Ok(Check::Unverifiable);
+        }
+        if n == 0 || (d.total_in(), d.total_out()) == (i, o) {
+            return if deep { Err(bad("zlib tronqué")) } else { Ok(Check::Unverifiable) };
         }
     }
 }

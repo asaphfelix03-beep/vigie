@@ -28,6 +28,7 @@ INNER_ENTRIES = 12
 EXPAND_MAX = 256 << 20  # au-delà, le contenu décompressé n'est plus vérifié
 ZIP_METHODS = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2)
 PDF_STREAMS, PDF_STREAM_READ = 16, 512 * 1024
+TAR_MEMBERS = 4096
 
 
 def jpeg_stuffed(block: bytes) -> bool:
@@ -242,6 +243,65 @@ def zip_ok(path: str) -> Optional[bool]:
     return None if unknown else True
 
 
+def zlib_ok(path: str) -> Optional[bool]:
+    """Décompression intégrale : vérifie la somme Adler-32 finale. Flux tronqué : cassé."""
+    d, budget = zlib.decompressobj(), EXPAND_MAX
+    with open(path, "rb") as f:
+        while not d.eof:
+            chunk = d.unconsumed_tail or f.read(1 << 16)
+            if not chunk:
+                return False
+            budget -= len(d.decompress(chunk, 1 << 20))
+            if budget < 0 and not d.eof:
+                return None
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Tar
+# ---------------------------------------------------------------------------
+def _tar_field(raw: bytes) -> bytes:
+    return raw.split(b"\0")[0].strip(b" ")
+
+
+def tar_header_ok(h: bytes) -> bool:
+    """Somme de contrôle d'un en-tête tar : octets non signés, ou signés (vieux outils)."""
+    field = _tar_field(h[148:156])
+    if len(h) < 512 or not re.fullmatch(rb"[0-7]+", field):
+        return False
+    rest = h[:148] + h[156:512]
+    unsigned = sum(rest) + 8 * 32
+    return int(field, 8) in (unsigned, unsigned - 256 * sum(b > 127 for b in rest))
+
+
+def tar_size(h: bytes) -> Optional[int]:
+    raw = h[124:136]
+    if raw[0] == 0x80:  # GNU : taille binaire, gros-boutiste
+        return int.from_bytes(raw[1:], "big")
+    field = _tar_field(raw)
+    if not field:
+        return 0
+    return int(field, 8) if re.fullmatch(rb"[0-7]+", field) else None
+
+
+def tar_ok(path: str, size: int) -> Optional[bool]:
+    """Chaque en-tête a sa somme de contrôle : un chiffrement partiel en casse au moins un."""
+    off = 0
+    with open(path, "rb") as f:
+        for _ in range(TAR_MEMBERS):
+            if off >= size:
+                return off == size
+            f.seek(off)
+            h = f.read(512)
+            if h == bytes(512):
+                return True
+            if len(h) < 512 or not tar_header_ok(h) or (n := tar_size(h)) is None:
+                return False
+            # Liens, dossiers et périphériques n'ont pas de données, comme dans tarfile.
+            off += 512 + (0 if h[156] in b"123456" else -(-n // 512) * 512)
+    return None
+
+
 def inner_samples(fmt: str, path: str) -> tuple[list[tuple[str, bytes]], bool]:
     """Débuts décompressés des fichiers contenus dans une archive, et présence d'un mot de passe.
 
@@ -256,6 +316,14 @@ def inner_samples(fmt: str, path: str) -> tuple[list[tuple[str, bytes]], bool]:
                 with z.open(i) as f:
                     out.append((i.filename, f.read(INNER_SAMPLE)))
             return out, locked
+    if fmt == "zlib":
+        d, out = zlib.decompressobj(), b""
+        with open(path, "rb") as f:
+            while len(out) < INNER_SAMPLE and not d.eof and (chunk := d.unconsumed_tail or f.read(1 << 16)):
+                out += d.decompress(chunk, INNER_SAMPLE - len(out))
+        if len(out) < INNER_SAMPLE and not d.eof:
+            raise EOFError("flux zlib tronqué")  # comme gzip.open
+        return [("", out)], False
     opener = {"gzip": gzip.open, "bzip2": bz2.open, "xz": lzma.open}.get(fmt)
     if opener is None:
         return [], False

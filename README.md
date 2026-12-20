@@ -54,6 +54,26 @@ par notre simulateur, et modifiés de façons légitimes. État antérieur du fi
 | Fichiers attaqués reconnus | 55,4 % | 33,0 % | **99,4 %** |
 | Fichiers sains accusés à tort | 77,0 % | 1,0 % | **0,05 %** (2 sur 4 380) |
 
+### Sur des fichiers récents, chiffrés par de vrais rançongiciels
+
+Corpus public NapierOne (2022) : formats récents (DOCX, XLSX, vidéos, archives, WebP...) et les mêmes
+fichiers chiffrés par 30 familles réelles (LockBit, Conti, BlackCat, Ryuk, WannaCry...). Analyse d'un
+fichier seul, sans voir le programme agir.
+
+| | Résultat |
+|---|---|
+| Fichiers chiffrés reconnus, sans l'original | **1 132 sur 1 156** (97,9 %) |
+| Fichiers chiffrés reconnus, original connu | **770 sur 771** |
+| Fichiers sains accusés à tort (61 types) | 7 sur 1 933, tous des PNG coupés à 1 Mio dans le corpus, donc réellement abîmés |
+| Validation : fichiers sains jamais vus (62 types) | **3 sur 977** (0,3 %) : CSS et SVG remplis de Base64 |
+| Écarts entre les moteurs Python et Rust | 0 |
+
+La première mesure accusait 47 fichiers sains : archives TAR, flux zlib et correctifs Windows (`PA30`)
+n'étaient pas reconnus. Ces formats sont maintenant vérifiés (somme de contrôle de chaque en-tête TAR,
+flux zlib décompressé), puis validés sur les 977 fichiers neufs. Les manqués sans original viennent
+surtout de BlackBasta, qui ne chiffre que des tranches de 64 octets : l'original les révèle.
+L'unique manqué avec original (NotPetya) est un document OLE resté parfaitement valide.
+
 ### Attaques complètes
 
 Corpus synthétique, 16 scénarios d'attaque et 10 usages légitimes, 3 essais chacun, 120 fichiers par
@@ -145,9 +165,10 @@ accent : donner alors un dossier sans accent dans la variable `CARGO_TARGET_DIR`
 
 - **Rançongiciel simulé.** Aucun échantillon réel n'a été exécuté. Les chiffres comparent des
   méthodes ; ils ne prédisent pas un taux de détection sur le terrain.
-- **Vrais fichiers anciens.** Govdocs1 contient surtout des PDF, pages web, images et documents Office
-  97-2003. Les DOCX et XLSX n'ont été testés que sur des fichiers synthétiques, et les vidéos n'ont pas
-  de contrôle de structure.
+- **Sans l'original**, un chiffrement intermittent très fin passe parfois : BlackBasta (tranches de
+  64 octets) dans 13 cas sur 38. Vidéos et sons sont reconnus par leur en-tête, sans contrôle de
+  structure.
+- **Feuilles de style et SVG remplis de Base64** : 3 sur 977 accusés à tort sans l'original.
 - **Sans la protection renforcée, l'application alerte mais n'arrête pas le programme** : sans droits
   administrateur, Windows ne dit pas lequel écrit. En essai, 13 à 25 fichiers sur 60 étaient déjà
   touchés quand la fenêtre s'est affichée. Tous sont récupérables tant que les copies sont intactes.

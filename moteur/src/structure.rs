@@ -21,6 +21,7 @@ const DEEP_MAX: u64 = 16 << 20;
 const INFLATE_MAX: usize = 4 << 20;
 const PDF_STREAMS: usize = 16;
 const PDF_STREAM_READ: u64 = 512 * 1024;
+const TAR_MEMBERS: usize = 4096;
 
 /// (structure, intégrité profonde) pour le format reconnu par l'en-tête.
 pub fn check(fmt: Format, src: &Source, head: &[u8], tail: &[u8], blocks: &[&[u8]], deep: bool) -> (Tri, Tri) {
@@ -55,6 +56,9 @@ fn try_check(
         },
         Format::Zip => (Some(true), None),
         Format::Gzip | Format::Bzip2 | Format::Xz => (Some(true), tri(archive::stream_check(fmt, src, deep)?)),
+        Format::Zlib => (Some(true), tri(archive::zlib_check(src, deep)?)),
+        Format::Tar if deep => both(tar_ok(src)?),
+        Format::Tar => (Some(tar_header_ok(head)), None),
         Format::Png => (Some(contains(end(64), b"IEND")), if deep { Some(png_ok(src)?) } else { None }),
         Format::Jpeg => (Some(contains(end(64), b"\xff\xd9")), None),
         Format::Gif if deep => both(gif_ok(&src.read_at(0, src.size as usize)?)),
@@ -85,6 +89,66 @@ fn u32_le(b: &[u8], at: usize) -> Option<u32> {
 /// fichiers contiennent parfois des tableaux de zéros ou des caractères de contrôle.
 fn text_ok(blocks: &[&[u8]]) -> bool {
     !blocks.iter().any(|b| b.len() >= 256 && stats::ratio(b, stats::printable) < 0.9 && stats::entropy(b) > 6.5)
+}
+
+/// Champ numérique d'un en-tête tar : jusqu'au premier NUL, sans les espaces autour.
+fn tar_field(raw: &[u8]) -> &[u8] {
+    let f = &raw[..raw.iter().position(|&b| b == 0).unwrap_or(raw.len())];
+    let start = f.iter().position(|&b| b != b' ').unwrap_or(f.len());
+    let end = f.iter().rposition(|&b| b != b' ').map_or(start, |e| e + 1);
+    &f[start..end]
+}
+
+fn octal(f: &[u8]) -> Option<u64> {
+    if f.is_empty() || !f.iter().all(|b| (b'0'..=b'7').contains(b)) {
+        return None;
+    }
+    f.iter().try_fold(0u64, |n, &b| n.checked_mul(8)?.checked_add(u64::from(b - b'0')))
+}
+
+/// Somme de contrôle d'un en-tête tar : octets non signés, ou signés (vieux outils).
+fn tar_header_ok(h: &[u8]) -> bool {
+    let (Some(h), Some(stored)) = (h.get(..512), h.get(148..156).and_then(|f| octal(tar_field(f)))) else {
+        return false;
+    };
+    let rest = || h[..148].iter().chain(&h[156..]);
+    let unsigned = rest().map(|&b| u64::from(b)).sum::<u64>() + 8 * 32;
+    let high = rest().filter(|&&b| b > 127).count() as u64;
+    stored == unsigned || stored + 256 * high == unsigned
+}
+
+fn tar_size(h: &[u8]) -> Option<u64> {
+    let raw = &h[124..136];
+    if raw[0] == 0x80 {
+        // GNU : taille binaire, gros-boutiste
+        return raw[1..].iter().try_fold(0u64, |n, &b| n.checked_mul(256)?.checked_add(u64::from(b)));
+    }
+    let f = tar_field(raw);
+    if f.is_empty() { Some(0) } else { octal(f) }
+}
+
+/// Chaque en-tête a sa somme de contrôle : un chiffrement partiel en casse au moins un.
+fn tar_ok(src: &Source) -> io::Result<Tri> {
+    let mut off = 0u64;
+    for _ in 0..TAR_MEMBERS {
+        if off >= src.size {
+            return Ok(Some(off == src.size));
+        }
+        let h = src.read_at(off, 512)?;
+        if h.len() == 512 && h.iter().all(|&b| b == 0) {
+            return Ok(Some(true));
+        }
+        let Some(n) = (h.len() == 512 && tar_header_ok(&h)).then(|| tar_size(&h)).flatten() else {
+            return Ok(Some(false));
+        };
+        // Liens, dossiers et périphériques n'ont pas de données, comme dans tarfile.
+        let data = if b"123456".contains(&h[156]) { Some(0) } else { n.div_ceil(512).checked_mul(512) };
+        match data.and_then(|d| off.checked_add(512)?.checked_add(d)) {
+            Some(next) => off = next,
+            None => return Ok(Some(false)),
+        }
+    }
+    Ok(None)
 }
 
 /// CRC de chaque morceau d'un PNG, jusqu'à IEND.
