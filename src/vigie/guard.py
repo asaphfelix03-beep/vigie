@@ -135,6 +135,7 @@ class Guard:
                 expect = (st.st_size, st.st_mtime_ns)
             except OSError:
                 expect = None
+            before = self.engine.verdicts[-1] if self.engine.verdicts else None
             self.engine.handle(ev)
             if ev.op == "write" and expect and self.engine.verdicts:
                 _, path, verdict = self.engine.verdicts[-1]
@@ -143,6 +144,13 @@ class Guard:
                 elif path == ev.path:
                     self._copy(path, expect)
             elif ev.op in ("delete", "rename") and not self.vault.frozen:
+                last = self.engine.verdicts[-1] if self.engine.verdicts else None
+                if ev.dest and last is not before:  # l'original remplacé vient d'être jugé
+                    if last[2].suspicious:
+                        self._first_bad.setdefault(self.engine._key(ev.dest), ev.ts)
+                    else:
+                        self._copy(ev.dest)
+                    return self.vault.mark_gone(ev.path)
                 known = self.vault.current(ev.path)
                 self.vault.mark_gone(ev.path)
                 # Simple changement de nom d'un contenu déjà jugé sain. Sinon, l'événement
@@ -157,6 +165,16 @@ class Guard:
             first = min((self._first_bad[f] for f in a.files if f in self._first_bad), default=a.ts)
             self.alert, self.attack_from = a, first - self.engine.cfg.window_s
         self._on_alert(a)
+
+    def refresh(self) -> None:
+        """Rien à relire : l'état est déjà en mémoire (voir service.ServiceGuard)."""
+
+    def stats(self) -> tuple[int, int]:
+        return self.vault.stats()
+
+    @property
+    def touched(self) -> int:
+        return len(self.alert.files) if self.alert else 0
 
     def dismiss(self) -> None:
         """« C'était moi » : les fichiers en cause deviennent l'état normal."""

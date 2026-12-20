@@ -49,7 +49,7 @@ from .events import FileEvent
 from .sandbox import JOURNAL, KEY_FILE, MANIFEST, SandboxError, iter_sandbox_files, require_sandbox
 
 MODES = ("full", "header", "intermittent", "skip-header", "base64", "archive")
-STRATEGIES = ("inplace", "copy")
+STRATEGIES = ("inplace", "copy", "replace")  # replace : fichier temporaire renommé par-dessus l'original
 CHUNK = 4096
 STRIDE = 16384
 NOTE_NAME = "LISEZ-MOI-VIGIE.txt"
@@ -216,7 +216,7 @@ class SafeRansomwareSimulator:
         regions = _regions(self.mode, n)
         _apply(data, key, nonce, regions)
         payload = _wrap(self.mode, bytes(data), p.name)
-        dest = p.with_name(p.name + self.ext)
+        dest = p if self.strategy == "replace" else p.with_name(p.name + self.ext)
         # Journal écrit AVANT le fichier : un arrêt brutal reste réversible.
         with open(self.root / JOURNAL, "a", encoding="utf-8") as j:
             j.write(json.dumps({"orig": str(p.relative_to(self.root)), "dest": str(dest.relative_to(self.root)),
@@ -229,6 +229,12 @@ class SafeRansomwareSimulator:
             if dest != p:
                 os.replace(p, dest)
                 self._emit("rename", p, dest)
+        elif self.strategy == "replace":
+            tmp = p.with_name(f"~{p.stem}.tmp")
+            tmp.write_bytes(payload)
+            self._emit("write", tmp)
+            os.replace(tmp, p)
+            self._emit("rename", tmp, p)
         else:
             dest.write_bytes(payload)
             self._emit("write", dest)

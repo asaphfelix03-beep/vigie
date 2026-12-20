@@ -278,3 +278,39 @@ def test_alert_is_valid_ecs(sandbox: Path):
     json.dumps(doc)
     assert doc["event"]["kind"] == "alert"
     assert doc["threat"]["technique"]["id"] == ["T1486"]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_replacing_the_original_is_detected(sandbox: Path, mode: str):
+    """Chiffrer à côté puis renommer par-dessus l'original : il disparaît sans « suppression »."""
+    eng = DetectionEngine(FileClassifier(use_ml=False))
+    eng.index(sandbox)
+    SafeRansomwareSimulator(sandbox, mode=mode, strategy="replace", drop_notes=False, on_event=eng.handle,
+                            clock=VirtualClock(), should_stop=lambda: bool(eng.alerts)).run()
+    assert eng.alerts
+    done, same = restore(sandbox)
+    assert done == same <= 6
+
+
+def test_saving_through_a_temporary_file_is_normal(sandbox: Path):
+    """Word et Excel enregistrent ainsi : fichier temporaire, puis renommage sur l'original."""
+    eng = DetectionEngine(FileClassifier(use_ml=False))
+    eng.index(sandbox)
+    for i, p in enumerate(x for x in sandbox.rglob("*") if x.suffix in (".docx", ".xlsx", ".txt", ".pdf", ".jpg")):
+        tmp = p.with_name(f"~{i}.tmp")
+        tmp.write_bytes(p.read_bytes() + (b"\najout\n" if p.suffix == ".txt" else b""))
+        eng.handle(FileEvent(1000.0 + i, "write", str(tmp), 7))
+        os.replace(tmp, p)
+        eng.handle(FileEvent(1000.1 + i, "rename", str(tmp), 7, dest=str(p)))
+    assert i > 5 and not eng.alerts
+
+
+def test_empty_document_is_not_accused(tmp_path: Path):
+    """« Nouveau > Document Word » crée un fichier de 0 octet."""
+    p = tmp_path / "nouveau.docx"
+    p.write_bytes(b"")
+    assert not heuristic_verdict(analyze(str(p))).suspicious
+    p.write_bytes(os.urandom(20000))
+    empty = tmp_path / "vide.docx"
+    empty.write_bytes(b"")
+    assert heuristic_verdict(analyze(str(p)), analyze(str(empty))).suspicious

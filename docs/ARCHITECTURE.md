@@ -54,10 +54,11 @@ flowchart LR
 | `workloads.py` | 10 charges légitimes difficiles | Les faux positifs se mesurent, ils ne se supposent pas |
 | `bench.py` | Banc d'essai reproductible | Séparation par fichier d'origine ; corpus des scénarios distincts de celui de l'entraînement ; validation sur de vrais fichiers publics |
 
-## Moteur Rust (version 2, en cours)
+## Moteur Rust (version 2)
 
 `moteur/` réécrit l'analyse de contenu, les règles et la corrélation, en vue d'un service Windows
-permanent. La forêt aléatoire n'est pas reprise. L'application 1.1 n'utilise pas encore ce moteur.
+permanent. La forêt aléatoire n'est pas reprise. Le service Windows (ci-dessous) l'utilise ; l'application
+sans droits garde le moteur Python.
 
 Il ne détecte pas mieux : il rend **les mêmes verdicts**. Il lit les mêmes blocs que la version Python
 (le générateur aléatoire de NumPy est reproduit), et `tests/test_moteur.py` compare les deux sur chaque
@@ -77,6 +78,45 @@ fichier et chaque événement. Le 20 décembre 2026 :
 
 Sûreté : `unsafe` interdit dans ce code, débordements contrôlés, lectures et décompressions bornées ;
 une panique d'un décodeur tiers vaut « non vérifiable » et n'arrête pas la surveillance.
+
+## Service Windows : protection renforcée (version 2)
+
+`service/` est un service Windows en Rust (`vigie-service.exe`, compte LocalSystem). Il s'installe
+depuis l'application (« Activer la protection renforcée… », une demande d'administrateur) et fait ce
+que l'application sans droits ne peut pas faire : **savoir quel programme écrit, et le geler**.
+
+```mermaid
+flowchart LR
+    ETW["ETW Kernel-File<br/>écritures, renommages,<br/>suppressions, fermetures"] --> TR["watch.rs<br/>qui a écrit quoi"]
+    TR --> G["guard.rs<br/>moteur Rust, un acteur global"]
+    G -->|auteurs sûrs| GEL["Gel (NtSuspendProcess)"]
+    G -->|version saine| C["vault.rs<br/>copies réservées au service"]
+    G --> E["etat.json"]
+    E --> APP["Application<br/>(lecture seule)"]
+    APP -->|ordres 128-130,<br/>administrateur| G
+```
+
+| Module | Rôle | Décision clé |
+|---|---|---|
+| `win.rs` | Seul code `unsafe` : session ETW, processus, chemins | Vidage des tampons ETW toutes les 20 ms : délai médian mesuré de 35 ms entre l'écriture et le verdict |
+| `watch.rs` | Relie chaque écriture à son processus et à son fichier | Juge à la **fermeture** du fichier ; un fichier jamais fermé est jugé 2 s après sa dernière écriture ; noms courts 8.3 résolus |
+| `guard.rs` | Corrélation, gel, ordres, état | Un **seul acteur global** : quatre processus qui se partagent l'attaque comptent ensemble. Ne gèle que l'auteur **sûr** d'une écriture jugée suspecte, ou un auteur déduit sur au moins 3 fichiers |
+| `vault.rs` | Copies de secours | Dans `C:\Program Files\Vigie\donnees`, que l'utilisateur ne peut que lire : un rançongiciel sans droits administrateur ne peut ni les chiffrer ni les effacer |
+| `setup.rs` | Installation, désinstallation, ordres | Dossiers refusés : racine d'un disque, Windows, Program Files, réseau. Seul un administrateur peut arrêter le service ou lui donner un ordre |
+
+Ce que les essais réels ont appris, et que le capteur de la version 1 aurait manqué :
+
+- un rançongiciel qui **projette le fichier en mémoire** (`mmap`) n'émet aucun événement d'écriture
+  et ne change même pas la date de modification. Le service relit alors le fichier quand il est fermé
+  et compare son contenu à l'index ;
+- un fichier peut être **renommé avant** que le service ait pu le lire. L'écriture est alors rejouée
+  sur le nouveau nom ;
+- un second programme qui **lit** un fichier chiffré (antivirus, indexeur) n'en est pas l'auteur :
+  il n'est jamais gelé sur ce seul indice.
+
+Le gel est **réversible** : « C'était moi » relance le programme, « Arrêter définitivement » le
+termine. Ne sont jamais gelés : le noyau (PID 0 et 4), le service lui-même, les processus critiques,
+les programmes système de `System32` de la liste protégée et `explorer.exe`.
 
 ## Caractéristiques de contenu
 
@@ -123,16 +163,17 @@ mieux protégé que le processus de l'utilisateur.
 | Chiffré placé dans une archive valide (ZIP, gzip, bzip2, xz) | Oui | Le contenu des entrées est décompressé et analysé |
 | Document remplacé par une archive à mot de passe | Oui | Comparaison à la pré-image |
 | CRC recalculés (PNG), chiffré rangé dans un 7z ou un RAR | Non | Un CRC n'est pas une signature ; 7z et RAR ne sont pas lus par la bibliothèque standard de Python |
-| Attaque des copies de secours | Partiellement | Elles vivent sous le compte de l'utilisateur. Une copie modifiée est refusée à la restauration, mais elle est perdue. Seule une sauvegarde débranchée protège de ce cas |
+| Attaque des copies de secours | Oui avec le service, partiellement sans | Les copies du service ne sont modifiables que par un administrateur. Celles de l'application vivent sous le compte de l'utilisateur : une copie modifiée est refusée à la restauration, mais perdue. Contre un attaquant administrateur, seule une sauvegarde débranchée protège |
 | Chiffrement intermittent / en-tête seul | Oui | Entropie et χ² par bloc, changement de format |
 | Conservation de l'en-tête (skip-header) | Oui, partiellement | Renvois internes, CRC, blocs devenus aléatoires depuis la pré-image. Reste aveugle si le format n'a ni CRC ni structure contrôlable **et** est déjà uniforme (voir Limites) |
 | Encodage Base64 du chiffré | Oui | Changement de format par rapport à la pré-image ; saturation de l'alphabet |
 | Chiffrement lent | Oui | Score cumulatif à décroissance |
 | Écriture d'une copie puis suppression | Oui | La pré-image du fichier d'origine est rattachée à la copie |
 | Ordre de parcours aléatoire (évite les pièges) | Oui | La détection par le contenu ne dépend pas des pièges |
-| Répartition sur plusieurs processus (un fichier par processus) | Partiellement | L'agrégation par processus est contournée. **Piste :** agréger par arbre de processus ou par session utilisateur |
+| Répartition sur plusieurs processus (un fichier par processus) | Oui avec le service | Le service corrèle toutes les écritures ensemble, puis gèle chaque auteur. En essai, 4 processus sur 4 gelés ; mais à 1 fichier par milliseconde chacun, les 150 fichiers étaient déjà touchés |
 | Chiffrement par un processus de confiance injecté (explorer.exe…) | Partiellement | Détecté par le contenu, mais l'attribution vise le processus hôte, qui fait partie de la liste protégée contre l'arrêt |
-| Chiffrement par un pilote noyau / BYOVD, ou arrêt de Vigie | Non | Hors périmètre d'un outil en espace utilisateur ; relève de l'EDR, de HVCI et de la protection anti-altération |
+| Projection du fichier en mémoire (`mmap`), sans événement d'écriture | Oui avec le service | Relecture à la fermeture, comparée à l'index |
+| Chiffrement par un pilote noyau / BYOVD, ou arrêt de Vigie par un administrateur | Non | Hors périmètre d'un outil en espace utilisateur ; relève de l'EDR, de HVCI et de la protection anti-altération |
 | Chiffrement à distance via un partage SMB (l'hôte attaquant n'est pas surveillé) | Partiellement | Vigie sur le serveur de fichiers voit les écritures, mais attribuées au processus `System` (service SMB) : l'alerte est possible, le gel non |
 | Attaque adversariale ciblée contre le modèle ML | Oui, en grande partie | Le modèle ne peut qu'ajouter une suspicion, jamais innocenter un fichier que les règles accusent |
 

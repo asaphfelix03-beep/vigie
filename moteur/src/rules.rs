@@ -72,7 +72,9 @@ pub fn judge(p: &Profile, before: Option<&Profile>) -> Verdict {
     if p.format.is_never_uniform() && p.uniform > 0.0 {
         add(0.5, format!("bloc(s) aléatoire(s) dans un {name}, format jamais uniforme"));
     }
-    if let (Some(e), Format::Unknown) = (p.expected, p.format) {
+    // Un fichier vide, ou qui n'avait déjà pas d'en-tête, ne prouve rien.
+    let headless = p.size == 0 || before.is_some_and(|b| !b.known() && b.ext == p.ext);
+    if let (Some(e), Format::Unknown, false) = (p.expected, p.format, headless) {
         let points = if e == Format::Text { 0.35 } else { 0.5 };
         add(points, format!("extension .{} sans en-tête {}", p.ext, e.name()));
     }

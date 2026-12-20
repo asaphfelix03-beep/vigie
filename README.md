@@ -12,6 +12,9 @@ fichiers touchés.
    droit administrateur.
 2. Cliquez sur « Protéger Documents, Images et Bureau », ou choisissez un dossier.
 3. Cochez « Lancer Vigie au démarrage de Windows ».
+4. Conseillé, si vous pouvez obtenir les droits administrateur une fois : cliquez sur « Activer la
+   protection renforcée… ». Vigie **gèle alors le programme qui chiffre**, et ses copies de secours
+   deviennent inaccessibles aux programmes sans droits administrateur.
 
 | Si… | Vigie… |
 |---|---|
@@ -19,14 +22,16 @@ fichiers touchés.
 | des fichiers sont abîmés ou ont disparu | en remet une bonne version dans un nouveau dossier, sans toucher aux autres |
 | vous doutez d'un fichier | dit s'il semble normal, abîmé ou chiffré |
 | c'était vous | reprend la surveillance après un clic sur « C'était moi » |
+| (protection renforcée) un programme chiffre vos fichiers | le gèle, puis vous propose de l'arrêter définitivement |
 
 Tout reste sur votre ordinateur : Vigie n'envoie rien sur Internet.
 
 **À savoir avant de compter dessus**
 
 - Vigie **ne remplace pas un antivirus** et ne peut pas garantir d'arrêter une attaque.
-- Les copies de secours sont sur le même disque : un pirate qui les vise peut les détruire. Gardez
-  aussi une copie sur un disque **débranché**.
+- Les copies de secours sont sur le même disque : un pirate qui les vise peut les détruire (sans la
+  protection renforcée, ou s'il a obtenu les droits administrateur). Gardez aussi une copie sur un
+  disque **débranché**.
 - Ne sont pas copiés : les fichiers de plus de 200 Mo et ceux qui sont « en ligne seulement »
   (OneDrive). Les copies occupent 20 Go au plus et laissent toujours 5 Go libres.
 - Windows peut afficher « Éditeur inconnu » : le programme n'est pas signé.
@@ -70,6 +75,27 @@ contenu. Tableaux complets : [results/BENCHMARK.md](results/BENCHMARK.md).
 trois modes sur six ; Vigie reste au-dessus de 95 %. Les règles explicables décident donc, et l'IA
 n'intervient que si l'état antérieur du fichier est inconnu.
 
+### Protection renforcée : le service Windows
+
+Essai réel sur ce PC (Windows 11), service lancé en administrateur, 150 fichiers par scénario. Notre
+rançongiciel simulé chiffre environ un fichier par milliseconde, bien plus vite que la plupart des
+vrais. Délai médian entre l'écriture et le verdict : 35 ms ; aucun événement perdu.
+
+| Façon de chiffrer | Programme gelé | Fichiers touchés avant le gel |
+|---|---|---|
+| Sur place | oui | 18 |
+| Copie chiffrée, puis original supprimé | oui | 17 |
+| Fichier temporaire qui remplace l'original | oui | 11 |
+| Projection en mémoire (aucun événement d'écriture) | oui | 69 |
+| Chemins en noms courts 8.3 | oui | 42 |
+| Fichiers jamais refermés | oui | 110 |
+| Attaque partagée entre 4 programmes | 4 sur 4 | 150 (trop rapide) |
+| Usage normal (contrôle) | **aucun gel, aucune alerte** | 0 |
+
+Installé pour de vrai : programme gelé après 11 fichiers, les 12 fichiers touchés récupérés, aucun
+échec. Un compte sans droits administrateur n'a pu ni arrêter le service, ni lui donner d'ordre, ni
+modifier ses copies.
+
 ## Pour les développeurs
 
 ```powershell
@@ -94,7 +120,8 @@ vigie watch C:\Donnees --honeyfiles --sensor etw --response suspend  # administr
 
 `--honeyfiles` crée des fichiers-pièges dans le dossier surveillé.
 
-Le moteur de la version 2, en Rust, est dans `moteur/` (pas encore utilisé par l'application) :
+Le moteur de la version 2, en Rust, est dans `moteur/` ; le service Windows qui l'utilise, dans
+`service/` (`cargo test` ; essai réel en administrateur : `tests/essai_service.py`) :
 
 ```powershell
 cd moteur
@@ -121,15 +148,21 @@ accent : donner alors un dossier sans accent dans la variable `CARGO_TARGET_DIR`
 - **Vrais fichiers anciens.** Govdocs1 contient surtout des PDF, pages web, images et documents Office
   97-2003. Les DOCX et XLSX n'ont été testés que sur des fichiers synthétiques, et les vidéos n'ont pas
   de contrôle de structure.
-- **L'application alerte, elle n'arrête pas le programme** : sans droits administrateur, Windows ne dit
-  pas lequel écrit. En essai, 13 à 25 fichiers sur 60 étaient déjà touchés quand la fenêtre s'est
-  affichée. Tous sont récupérables tant que les copies de secours sont intactes.
+- **Sans la protection renforcée, l'application alerte mais n'arrête pas le programme** : sans droits
+  administrateur, Windows ne dit pas lequel écrit. En essai, 13 à 25 fichiers sur 60 étaient déjà
+  touchés quand la fenêtre s'est affichée. Tous sont récupérables tant que les copies sont intactes.
+- **Le service gèle après coup, il ne bloque pas l'écriture** : il faudrait un pilote noyau signé.
+  Une attaque très rapide, ou répartie sur de nombreux programmes, touche des dizaines de fichiers
+  avant le gel ; les copies de secours servent alors.
+- **Un attaquant administrateur** peut arrêter le service et effacer ses copies. Un seul
+  utilisateur par PC est prévu. Sur un partage réseau, l'écriture vient du service SMB : alerte
+  possible, gel impossible.
 - **Contournements connus** : recalculer les CRC d'un PNG, ranger le chiffré dans un 7z ou un RAR,
   répartir l'attaque sur de nombreux processus (pour la surveillance par processus).
 - **Données sans format connu, déjà aléatoires** : leur chiffrement est indiscernable d'une
   réécriture normale. « Vérifier un fichier » répond alors « Impossible à dire ».
-- **Capteur ETW non testé** (droits administrateur requis). Règles Sysmon, Sigma, EQL et osquery :
-  jamais exécutées dans un SIEM.
+- Règles Sysmon, Sigma, EQL et osquery : jamais exécutées dans un SIEM. Le capteur ETW Python de la
+  version 1 n'a pas été essayé ; celui du service Rust, si.
 
 ## Documentation
 

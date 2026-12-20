@@ -4,7 +4,8 @@
 
 > Chercher des fichiers « aléatoires » ne suffit plus. Vigie vérifie si un fichier est encore valide :
 > sur 989 vrais fichiers, il reconnaît 99,4 % des fichiers attaqués et n'accuse à tort que 2 cas sur 4 380.
-> Et n'importe qui peut s'en servir.
+> Avec la protection renforcée, il gèle le programme qui chiffre, même quand celui-ci contourne le
+> capteur (projection en mémoire, renommage). Et n'importe qui peut s'en servir.
 
 ## Déroulé
 
@@ -14,7 +15,7 @@
 | 2 min | Les limites de l'existant (`ETAT_DE_L_ART.md`, L1 à L4) |
 | 3 min | L'idée : blocs, validité du format, avant/après, destruction d'originaux |
 | 3 min | **Démo** : l'application sur un bac à sable (alerte, puis « Récupérer mes fichiers ») |
-| 3 min | Résultats : le tableau du README, puis la généralisation |
+| 3 min | Résultats : vrais fichiers, puis l'essai réel du service (tableau du README) |
 | 2 min | Limites et suite |
 
 ## Préparer la démo
@@ -27,8 +28,9 @@
 - En secours, la démo en console : `vigie demo --mode intermittent`.
 - Répéter la démo une fois avant la soutenance, et garder une capture d'écran en secours.
 - Dire que, sans droits administrateur, Windows n'indique pas quel programme écrit : l'application
-  alerte et récupère, elle ne gèle pas l'attaquant. La démo en console gèle le simulateur parce qu'elle
-  connaît son PID.
+  seule alerte et récupère. Avec la protection renforcée (service installé avant la soutenance), le
+  simulateur est gelé et la fenêtre propose « Arrêter définitivement ce programme ». Désinstaller le
+  service après la démo, ou garder le bac à sable comme seul dossier protégé.
 
 ## Le moment fort : deux erreurs trouvées dans nos propres mesures
 
@@ -46,8 +48,9 @@ sur des graines neuves.
 ## Questions probables
 
 **Avez-vous testé de vrais ransomwares ?**
-Non, pour des raisons de sécurité. Le simulateur reproduit des motifs de chiffrement documentés.
-L'étape suivante serait un laboratoire isolé.
+Aucun n'a été exécuté, pour des raisons de sécurité. Le simulateur reproduit des motifs de chiffrement
+documentés. En revanche, l'analyse de contenu a été évaluée sur des fichiers réellement chiffrés par
+30 familles (corpus NapierOne). L'étape suivante serait un laboratoire isolé.
 
 **Pourquoi ne pas tout confier à l'IA ?**
 Parce que la mesure dit le contraire : 0 à 1 % sur trois modes absents de l'entraînement. Et au seuil
@@ -65,6 +68,11 @@ les copies de secours. Les pistes sont dans le modèle de menace (`ARCHITECTURE.
 **0 fausse alerte sur 30, est-ce significatif ?**
 Seulement en partie : ce sont 10 usages répétés 3 fois sur un corpus synthétique. Cela montre un écart
 net avec les références, pas un taux garanti.
+
+**Ça existe déjà, non ?**
+Oui pour le principe : Kaspersky Anti-Ransomware Tool, AppCheck ou RansomOff gèlent aussi l'attaquant.
+Mais leur code et leurs taux d'erreur ne sont pas publiés. Vigie est ouvert, mesuré, et documente les
+contournements trouvés sur un vrai Windows (`ETAT_DE_L_ART.md`, section 3).
 
 **Qu'est-ce qui est nouveau ?**
 Les briques existent (entropie, χ², type de fichier, pièges, copies). L'apport est leur combinaison avec la

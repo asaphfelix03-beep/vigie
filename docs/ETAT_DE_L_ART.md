@@ -9,6 +9,8 @@ approches échouent, et la réponse précise que Vigie apporte à chaque limite.
 |---|---|---|
 | Recherche académique « poste » | CryptoDrop (Scaife et al., ICDCS 2016), ShieldFS (Continella et al., ACSAC 2016), Redemption (Kharraz & Kirda, RAID 2017), RWGuard (Mehnaz et al., RAID 2018) | Indicateurs combinés : changement de type de fichier, similarité avant/après, entropie, fichiers leurres, profils d'accès par processus |
 | Analyse dynamique en bac à sable | UNVEIL (Kharraz et al., USENIX Security 2016) | Exécuter l'échantillon dans un environnement instrumenté et observer ses accès fichiers |
+| Outils anti-rançongiciel grand public | Kaspersky Anti-Ransomware Tool, AppCheck, RansomOff, RansomGuard | Service qui surveille les écritures, bloque ou gèle le programme, parfois restaure. Code fermé : méthode et taux d'erreur par mode de chiffrement non publiés |
+| Prototypes récents | Rhea (arXiv:2601.18216), arXiv:2510.15133 | Détection au plus près du système de fichiers, évaluée sur corpus |
 | Protections intégrées à l'OS | Microsoft Defender « Accès contrôlé aux dossiers » | Liste d'applications autorisées à écrire dans des dossiers protégés |
 | EDR / XDR commerciaux | Modules anti-ransomware (fichiers canaris, heuristiques d'entropie et d'en-tête) | Boîte noire : taux de détection et de faux positifs rarement publiés par mode de chiffrement |
 | Télémétrie SOC | Sysmon + SIEM (Sigma, EQL) | Règles sur les précurseurs (suppression des clichés VSS, notes de rançon) |
@@ -125,7 +127,19 @@ le taux de faux positifs sur des charges de travail difficiles, ni la capacité 
 - des corpus d'évaluation générés avec des graines distinctes de l'entraînement, donc sans fuite
   de données.
 
-## 3. Ce que Vigie ne prétend pas résoudre
+## 3. Ce qui n'est pas nouveau
+
+Geler le programme qui chiffre et garder des copies existe déjà, dans les outils grand public cités
+plus haut. L'apport de Vigie n'est pas là. Il tient en trois points :
+
+- une détection **ouverte et mesurée** : chaque règle est lisible, et les taux d'erreur sont publiés
+  par façon de chiffrer, sur de vrais fichiers (Govdocs1, NapierOne) ;
+- des **contournements mesurés sur un vrai Windows** et corrigés : projection en mémoire, renommage
+  avant lecture, noms courts 8.3, fichiers jamais refermés, attaque répartie (voir
+  [ARCHITECTURE](ARCHITECTURE.md#service-windows--protection-renforcée-version-2)) ;
+- un outil **gratuit, local et en français courant**, utilisable sans connaissance technique.
+
+## 4. Ce que Vigie ne prétend pas résoudre
 
 Voir la section « Limites » du [README](../README.md) et le [modèle de menace](ARCHITECTURE.md#modèle-de-menace).
 
@@ -139,6 +153,8 @@ Voir la section « Limites » du [README](../README.md) et le [modèle de menace
 - F. Casino, K.-K. R. Choo, C. Patsakis — [*HEDGE: Efficient Traffic Classification of Encrypted and Compressed Packets*](https://arxiv.org/abs/1905.11873), IEEE Transactions on Information Forensics and Security, 2019.
 - A. Milenkoski, J. Walter — [*Crimeware Trends: Ransomware Developers Turn to Intermittent Encryption to Evade Detection*](https://www.sentinelone.com/labs/crimeware-trends-ransomware-developers-turn-to-intermittent-encryption-to-evade-detection/), SentinelLabs, 2022.
 - Splunk — [*Truth in Malvertising?*](https://www.splunk.com/en_us/blog/security/truth-in-malvertising.html) (mesures de vitesse, LockBit 2.0 et ses 4 premiers Kio).
+- S. R. Davies, R. Macfarlane, W. J. Buchanan — [*NapierOne: A modern mixed file data set alternative to Govdocs1*](https://doi.org/10.1016/j.fsidi.2021.301330), Forensic Science International: Digital Investigation 40, 301330, 2022 (fichiers récents et fichiers chiffrés par de vrais rançongiciels).
+- Rhea — [arXiv:2601.18216](https://arxiv.org/abs/2601.18216) ; détection de rançongiciel — [arXiv:2510.15133](https://arxiv.org/abs/2510.15133).
 - S. Garfinkel et al. — corpus public [Govdocs1](https://digitalcorpora.org/corpora/file-corpora/files/), Digital Corpora (vrais fichiers utilisés pour la validation).
 - ANSSI — [infographie rançongiciel](https://cyber.gouv.fr/sites/default/files/document/rancongiciel_infographie_anssi.pdf) : ne pas éteindre, mettre en veille prolongée si possible.
 - Cybermalveillance.gouv.fr — [mémo rançongiciels](https://www.cybermalveillance.gouv.fr/medias/2025/06/210630_Memo_Rancongiciels_SCREEN.pdf) : se déconnecter, ne pas payer, se faire aider.

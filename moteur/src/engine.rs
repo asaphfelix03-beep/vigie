@@ -15,6 +15,8 @@ const WINDOW_S: f64 = 60.0;
 const WINDOW_FILES: usize = 3;
 const SLOW_SCORE: f64 = 6.0;
 const HALF_LIFE_S: f64 = 6.0 * 3600.0;
+/// Une suppression ancienne n'explique plus un fichier chiffré d'aujourd'hui.
+const DELETED_S: f64 = 24.0 * 3600.0;
 const NOTE_FOLDERS: usize = 3;
 const EXT_REPEAT: usize = 3;
 const VERDICTS_KEPT: usize = 200;
@@ -79,8 +81,8 @@ struct Actor {
     suspicious: BTreeSet<String>,
     /// Suspects écrits sans écraser d'original.
     new_files: HashSet<String>,
-    /// Originaux supprimés.
-    deleted: HashSet<String>,
+    /// Originaux supprimés, et quand.
+    deleted: HashMap<String, f64>,
     cumulative: f64,
     cumulative_new: f64,
     last_ts: f64,
@@ -89,17 +91,29 @@ struct Actor {
     alerted_at: Option<f64>,
 }
 
-/// shortcut: empreintes et acteurs ne sont jamais oubliés ; à purger quand le service tournera en continu.
+/// Jugement du dernier fichier écrit.
+#[derive(Clone, Debug)]
+pub struct Judged {
+    /// Chemin en minuscules, comme dans `Alert::files`.
+    pub key: String,
+    pub suspicious: bool,
+    /// L'original était connu : il vient d'être remplacé.
+    pub known: bool,
+}
+
+/// shortcut: acteurs jamais oubliés ; à purger si un appelant suit chaque PID pendant des jours.
 #[derive(Default)]
 pub struct Engine {
     traps: HashSet<String>,
     before: HashMap<String, Profile>,
     actors: HashMap<String, Actor>,
     verdicts: VecDeque<(String, Vec<String>)>,
+    /// Rempli si le dernier événement a conduit à lire un contenu.
+    pub judged: Option<Judged>,
 }
 
 /// Windows ne distingue pas les majuscules : même fichier, même clé.
-fn key(path: &Path) -> String {
+pub fn key(path: &Path) -> String {
     std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()).to_string_lossy().to_lowercase()
 }
 
@@ -133,7 +147,40 @@ impl Engine {
         n
     }
 
+    /// Empreinte de référence ; ne remplace jamais une empreinte déjà connue.
+    pub fn learn(&mut self, path: &Path, profile: Profile) {
+        self.before.entry(key(path)).or_insert(profile);
+    }
+
+    /// Le contenu actuel devient la référence.
+    pub fn accept(&mut self, path: &Path) {
+        if let Ok(p) = analyze(path, false) {
+            self.before.insert(key(path), p);
+        }
+    }
+
+    /// L'échantillon lu diffère de l'empreinte connue : le contenu a changé sans écriture signalée.
+    pub fn changed(&self, path: &Path) -> bool {
+        let Some(b) = self.before.get(&key(path)) else { return false };
+        analyze(path, false).is_ok_and(|p| {
+            p.size != b.size || p.format != b.format || p.entropy != b.entropy || p.uniform != b.uniform
+        })
+    }
+
+    /// Dossier renommé : ses fichiers restent connus.
+    pub fn folder_moved(&mut self, from: &Path, to: &Path) {
+        let (from, to) = (key(from) + "\\", key(to) + "\\");
+        let moved: Vec<_> = self.before.extract_if(|k, _| k.starts_with(&from)).collect();
+        self.before.extend(moved.into_iter().map(|(k, p)| (format!("{to}{}", &k[from.len()..]), p)));
+    }
+
+    /// Alerte close : on repart de zéro, empreintes gardées.
+    pub fn reset(&mut self) {
+        self.actors.clear();
+    }
+
     pub fn handle(&mut self, ev: &Event) -> Option<Alert> {
+        self.judged = None;
         let actor = ev.actor();
         let mut st = self.actors.remove(&actor).unwrap_or_default();
         // Réarmement : sans lui, une seule alerte rendrait Vigie muette.
@@ -184,27 +231,31 @@ impl Engine {
                 if to.starts_with(&k) && Format::from_ext(&ext).is_none() {
                     *st.added_ext.entry(ext).or_default() += 1;
                 }
-                if let Some(p) = self.before.remove(&k) {
+                let moved = self.before.remove(&k);
+                if to != k && self.before.contains_key(&to) {
+                    // Renommer par-dessus un original le détruit : le résultat est jugé comme une écriture.
+                    let _ = self.judge_content(st, ev.ts, dest, to);
+                } else if let Some(p) = moved {
                     self.before.insert(to, p);
                 }
             }
             (Op::Delete, _) => {
                 if self.before.contains_key(&k) {
-                    st.deleted.insert(k);
+                    st.deleted.insert(k, ev.ts);
                 }
             }
             (Op::Create, _) if matches!(ext_of(&ev.path).as_str(), "txt" | "html" | "hta" | "url") => {
                 let folder = Path::new(&k).parent().map(Path::to_path_buf).unwrap_or_default();
                 st.notes.entry(file_name(&ev.path).to_lowercase()).or_default().insert(folder);
             }
-            _ => self.judge_content(st, ev, k)?,
+            _ => self.judge_content(st, ev.ts, &ev.path, k)?,
         }
-        self.decide(st)
+        self.decide(st, ev.ts)
     }
 
     /// Compare le contenu écrit à ce qu'il était. `None` : fichier illisible.
-    fn judge_content(&mut self, st: &mut Actor, ev: &Event, k: String) -> Option<()> {
-        let now = analyze(&ev.path, true).ok()?;
+    fn judge_content(&mut self, st: &mut Actor, ts: f64, path: &Path, k: String) -> Option<()> {
+        let now = analyze(path, true).ok()?;
         // Copie chiffrée « nom.ext.xyz » : l'original est « nom.ext ».
         let original = || k.rsplit_once('.').and_then(|(stem, _)| self.before.get(stem));
         let before = self.before.get(&k).or_else(original);
@@ -212,12 +263,12 @@ impl Engine {
         let has_before = before.is_some();
 
         if st.last_ts != 0.0 {
-            let decay = 0.5_f64.powf((ev.ts - st.last_ts).max(0.0) / HALF_LIFE_S);
+            let decay = 0.5_f64.powf((ts - st.last_ts).max(0.0) / HALF_LIFE_S);
             st.cumulative *= decay;
             st.cumulative_new *= decay;
         }
-        st.last_ts = ev.ts;
-        while st.recent.front().is_some_and(|r| ev.ts - r.0 > WINDOW_S) {
+        st.last_ts = ts;
+        while st.recent.front().is_some_and(|r| ts - r.0 > WINDOW_S) {
             st.recent.pop_front();
         }
 
@@ -230,26 +281,29 @@ impl Engine {
                     st.cumulative_new += verdict.score;
                 }
             }
-            st.recent.push_back((ev.ts, k.clone()));
+            st.recent.push_back((ts, k.clone()));
         } else if !has_before && !st.suspicious.contains(&k) {
             self.before.insert(k.clone(), now); // nouveau fichier légitime : il devient la référence
         }
         if self.verdicts.len() == VERDICTS_KEPT {
             self.verdicts.pop_front();
         }
+        self.judged = Some(Judged { key: k.clone(), suspicious: verdict.score >= THRESHOLD, known: has_before });
         self.verdicts.push_back((k, verdict.reasons));
         Some(())
     }
 
-    fn decide(&self, st: &Actor) -> Option<Finding> {
+    fn decide(&self, st: &mut Actor, now: f64) -> Option<Finding> {
         if st.alerted_at.is_some() {
             return None;
         }
         // Un rançongiciel DÉTRUIT des originaux ; copier ou exporter n'en détruit aucun. Un fichier
         // nouveau ne compte donc qu'à hauteur des originaux supprimés.
+        st.deleted.retain(|_, t| now - *t <= DELETED_S);
+        let just_deleted = st.deleted.values().filter(|t| now - **t <= WINDOW_S).count();
         let recent: HashSet<&String> = st.recent.iter().map(|r| &r.1).collect();
         let new = recent.iter().filter(|k| st.new_files.contains(**k)).count();
-        let hits = recent.len() - new + new.min(st.deleted.len());
+        let hits = recent.len() - new + new.min(just_deleted);
         let cumulative = st.cumulative + st.cumulative_new.min(st.deleted.len() as f64);
 
         let mut context = Vec::new();

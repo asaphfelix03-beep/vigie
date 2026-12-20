@@ -7,3 +7,4 @@ results/alerts.jsonl
 build/
 dist/
 moteur/target/
+service/target/

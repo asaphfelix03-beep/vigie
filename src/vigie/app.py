@@ -15,7 +15,7 @@ import zlib
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import guard as g
+from . import guard as g, service
 from .features import analyze
 from .model import FileClassifier
 
@@ -28,6 +28,13 @@ ADVICE = (
     "2. Arrêtez l'ordinateur avec le bouton rouge : l'attaque s'arrête aussi.\n"
     "3. Débranchez le câble Internet, les disques et les clés USB.\n"
     "4. Avant de le rallumer, faites-vous aider : www.cybermalveillance.gouv.fr\n"
+    "5. Ne payez pas la rançon : rien ne garantit de retrouver vos fichiers."
+)
+ADVICE_FROZEN = (
+    "1. Photographiez cet écran avec votre téléphone.\n"
+    "2. Débranchez le câble Internet ou coupez le Wi-Fi.\n"
+    "3. Arrêtez définitivement le programme, puis récupérez vos fichiers.\n"
+    "4. Faites-vous aider avant de réutiliser l'ordinateur : www.cybermalveillance.gouv.fr\n"
     "5. Ne payez pas la rançon : rien ne garantit de retrouver vos fichiers."
 )
 
@@ -92,7 +99,7 @@ class App(tk.Tk):
         self.data_dir = data_dir
         self.config_path = data_dir / "reglages.json"
         self.folders: list[str] = self._load()
-        self.guard: g.Guard | None = None
+        self.guard: g.Guard | service.ServiceGuard | None = None
         self.inbox: queue.Queue = queue.Queue()  # seul passage des fils de travail vers la fenêtre
         self.alert_win: tk.Toplevel | None = None
         self.busy = False
@@ -161,6 +168,7 @@ class App(tk.Tk):
         self._button(row2, "Vérifier un fichier…", self._check_file).pack(side="left", padx=(0, 10))
         self.recover_btn = self._button(row2, "Récupérer mes fichiers…", self._recover)
         self.recover_btn.pack(side="left")
+        self.strong_btn = self._button(row2, "", self._toggle_service)
         self.message = self._label(body, "", 10)
         self.message.pack(fill="x", pady=(14, 0))
 
@@ -191,6 +199,11 @@ class App(tk.Tk):
         if not self.folders:
             self.quick.pack(side="left", padx=(0, 10))
         self.add.pack(side="left")
+        self.strong_btn.pack_forget()
+        if self.folders and service.binary():
+            self.strong_btn.configure(text="Protection renforcée : désactiver" if service.installed()
+                                      else "Activer la protection renforcée…")
+            self.strong_btn.pack(side="left", padx=(10, 0))
 
     def _set_status(self, color, title, text) -> None:
         for w in (self.status, self.status_title, self.status_text):
@@ -202,9 +215,12 @@ class App(tk.Tk):
         gd = self.guard
         if gd is None:
             return self._set_status(MUTED, "Vos fichiers ne sont pas protégés", "Choisissez un dossier pour commencer.")
+        gd.refresh()
         if gd.alert:
-            return self._set_status(RED, "Attaque possible en cours", "Suivez les consignes de la fenêtre d'alerte.")
-        n, used = gd.vault.stats()
+            stopped = isinstance(gd, service.ServiceGuard) and not gd.programs("refusé", "protégé") and gd.programs("gelé", "arrêté")
+            return self._set_status(RED, "Attaque bloquée" if stopped else "Attaque possible en cours",
+                                    "Suivez les consignes de la fenêtre d'alerte.")
+        n, used = gd.stats()
         if gd.errors:
             return self._set_status(AMBER, "Protection incomplète", gd.errors[-1])
         copies = f"{count_text(n, 'copie de secours', 'copies de secours')} ({size_text(used)})"
@@ -213,6 +229,8 @@ class App(tk.Tk):
                                     f"Vigie surveille déjà. Il copie encore vos fichiers : {copies}.")
         missed = dict(gd.not_copied)
         text = f"Vigie surveille en continu. {copies}."
+        if isinstance(gd, service.ServiceGuard):
+            text = f"Protection renforcée active : un programme qui bloque vos fichiers est arrêté aussitôt. {copies}."
         if missed.get("plein"):
             text += " Il n'y a plus assez de place sur le disque pour copier les autres fichiers."
         elif missed:
@@ -241,17 +259,67 @@ class App(tk.Tk):
         old, self.guard = self.guard, None
         if old:
             old.stop()
-        if self.folders:
+        if self.folders and service.installed():
+            self.guard = service.ServiceGuard(lambda a: self._post(self._show_alert))
+        elif self.folders:
             self.guard = g.Guard(self.folders, self.data_dir, lambda a: self._post(self._show_alert))
             self.guard.start()
 
     def _change_folders(self, folders: list[str]) -> None:
         if self.busy or (self.guard and self.guard.alert):
             return
+        if not service.installed():
+            return self._use_folders(folders)
+        # La liste du service n'est modifiable qu'en administrateur.
+        if folders:
+            self._admin(lambda: service.install(folders), lambda: self._use_folders(folders))
+        else:
+            self._admin(lambda: service.run_as_admin("desinstaller"), lambda: self._use_folders(folders))
+
+    def _use_folders(self, folders: list[str]) -> None:
         self.folders = folders
         self._save()
         self._refresh()
         self._restart_guard()
+
+    def _admin(self, action, then) -> None:
+        """Action demandant l'accord de Windows, sans bloquer la fenêtre."""
+        if self.busy:
+            return
+        self.busy = True
+        self._say("Répondez « Oui » à la fenêtre de Windows. Cela peut prendre une minute.")
+
+        def work():
+            try:
+                result = action()
+            except Exception:  # la fenêtre doit toujours dire ce qui s'est passé
+                result = "échec"
+            self._post(done, result)
+
+        def done(result):
+            self.busy = False
+            self._say({"ok": "C'est fait.", "refusé": "Rien n'a changé : vous n'avez pas donné l'accord de Windows."}
+                      .get(result, "Windows n'a pas pu terminer cette action. Redémarrez l'ordinateur, puis réessayez."),
+                      GREEN if result == "ok" else AMBER)
+            if result == "ok":
+                then()
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _toggle_service(self) -> None:
+        if self.guard and self.guard.alert:
+            return
+        if service.installed():
+            if messagebox.askyesno("Vigie", "Désactiver la protection renforcée ?\n\nVigie surveillera encore vos dossiers, mais "
+                                            "ne pourra plus arrêter un programme. Les copies déjà faites sont conservées.", parent=self):
+                self._admin(lambda: service.run_as_admin("desinstaller"), lambda: self._use_folders(self.folders))
+        elif messagebox.askyesno(
+                "Vigie", "La protection renforcée arrête elle-même le programme qui bloque vos fichiers, et range les copies "
+                         "de secours là où il ne peut pas les effacer. Elle fonctionne même quand cette fenêtre est fermée.\n\n"
+                         "Windows va demander votre accord, car elle s'installe pour tout l'ordinateur. Vigie se lancera aussi au "
+                         "démarrage, pour pouvoir vous prévenir.\n\nContinuer ?", parent=self):
+            self._admin(lambda: service.install(self.folders),
+                        lambda: (self.auto_var.set(autostart(True)), self._use_folders(self.folders)))
 
     def _add(self, paths: list[str]) -> None:
         new = list(self.folders)
@@ -329,28 +397,45 @@ class App(tk.Tk):
             return
         if self.alert_win is not None and self.alert_win.winfo_exists():
             return
-        n = len(gd.alert.files)
+        n = gd.touched
+        strong = isinstance(gd, service.ServiceGuard)
+        loose = strong and gd.programs("refusé", "protégé")
+        stopped = strong and not loose and gd.programs("gelé", "arrêté")
         w = self.alert_win = tk.Toplevel(self, bg=CARD)
         w.title("Vigie : attaque possible")
         w.attributes("-topmost", True)
         w.protocol("WM_DELETE_WINDOW", lambda: None)  # se ferme par une réponse, pas par mégarde
         head = tk.Frame(w, bg=RED, padx=24, pady=18)
         head.pack(fill="x")
-        self._label(head, "Vos fichiers sont peut-être en train d'être bloqués", 16, True, "white", 560).pack(fill="x")
+        self._label(head, "Vigie a arrêté un programme qui bloquait vos fichiers" if stopped else
+                    "Vos fichiers sont peut-être en train d'être bloqués", 16, True, "white", 560).pack(fill="x")
         self._label(head, f"{count_text(n, 'fichier vient', 'fichiers viennent')} de devenir illisible{'s' if n > 1 else ''}. "
                           "C'est ce que fait un rançongiciel : un programme qui bloque vos fichiers pour réclamer de l'argent.",
                     10, color="white", wrap=560).pack(fill="x", pady=(6, 0))
         body = tk.Frame(w, bg=CARD, padx=24, pady=16)
         body.pack(fill="both")
         self._label(body, "À faire maintenant, dans cet ordre", 11, True, wrap=560).pack(fill="x")
-        self._label(body, ADVICE, wrap=560).pack(fill="x", pady=(6, 10))
+        if strong and gd.state.get("programmes"):
+            names = [f"{'arrêté' if x in ('gelé', 'arrêté') else 'non arrêté'} : {', '.join(sorted(set(gd.programs(x))))}"
+                     for x in ("gelé", "arrêté", "refusé", "protégé") if gd.programs(x)]
+            self._label(body, "Programme " + " ; ".join(names), 10, color=MUTED, wrap=560).pack(fill="x", pady=(6, 0))
+        self._label(body, ADVICE_FROZEN if stopped else ADVICE, wrap=560).pack(fill="x", pady=(6, 10))
         self._label(body, "Fichiers touchés : " + ", ".join(os.path.basename(f) for f in gd.alert.files[:4])
                     + ("…" if n > 4 else ""), 9, color=MUTED, wrap=560).pack(fill="x")
         hib = g.can_hibernate()
+        if stopped:
+            self._button(body, "Arrêter définitivement ce programme", lambda: self._admin(
+                lambda: service.run_as_admin("terminer"), lambda: self._say("Programme arrêté. Récupérez maintenant vos fichiers.")),
+                True, RED).pack(fill="x")
+            row = tk.Frame(body, bg=CARD)
+            row.pack(fill="x", pady=(10, 0))
+            self._button(row, "Récupérer mes fichiers…", self._recover).pack(side="left")
+            self._button(row, "J'ai terminé, reprendre la surveillance", self._over).pack(side="right")
         self._label(body, "Veille prolongée : votre travail ouvert est conservé. Rallumé, l'ordinateur peut reprendre l'attaque."
                     if hib else "Extinction complète : le travail non enregistré sera perdu.", 9, color=MUTED,
                     wrap=560).pack(fill="x", pady=(4, 12))
-        self._button(body, "Arrêter l'ordinateur tout de suite", lambda: self._halt(hib), True, RED).pack(fill="x")
+        self._button(body, "Arrêter l'ordinateur tout de suite", lambda: self._halt(hib), not stopped, RED)
+                     .pack(fill="x")
         row = tk.Frame(body, bg=CARD)
         row.pack(fill="x", pady=(10, 0))
         self._button(row, "C'était moi, tout va bien", self._dismiss).pack(side="left")
@@ -368,17 +453,26 @@ class App(tk.Tk):
         if not messagebox.askyesno("Vigie", "Avez-vous vous-même modifié ou protégé ces fichiers à l'instant ?\n\n"
                                             "En cas de doute, répondez Non.", parent=self.alert_win, default="no"):
             return
+        if isinstance(self.guard, service.ServiceGuard):
+            return self._admin(lambda: service.run_as_admin("normal"), self.alert_win.destroy)
         if self.guard:
             self.guard.dismiss()
         if self.alert_win:
             self.alert_win.destroy()
 
+    def _over(self) -> None:
+        if messagebox.askyesno("Vigie", "Avez-vous récupéré vos fichiers ?\n\nLe programme en cause sera arrêté définitivement et "
+                                        "Vigie recommencera à copier vos fichiers.", parent=self.alert_win, default="no"):
+            self._admin(lambda: service.run_as_admin("fini"), self.alert_win.destroy)
+
     def _close(self) -> None:
         if self.guard is None:
             return self.destroy()
-        answer = messagebox.askyesnocancel(
-            "Vigie", "Si vous fermez Vigie, vos fichiers ne seront plus surveillés.\n\n"
-                     "Oui : continuer en arrière-plan (fenêtre réduite)\nNon : fermer et arrêter la protection", parent=self)
+        what = ("Vos fichiers restent protégés, mais Vigie ne pourra plus vous prévenir.\n\n"
+                "Oui : garder la fenêtre réduite\nNon : fermer") if isinstance(self.guard, service.ServiceGuard) else (
+                "Si vous fermez Vigie, vos fichiers ne seront plus surveillés.\n\n"
+                "Oui : continuer en arrière-plan (fenêtre réduite)\nNon : fermer et arrêter la protection")
+        answer = messagebox.askyesnocancel("Vigie", what, parent=self)
         if answer:
             self.iconify()
         elif answer is False:

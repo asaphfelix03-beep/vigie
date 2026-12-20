@@ -9,6 +9,7 @@ peut l'attaquer. Il complète une sauvegarde débranchée, il ne la remplace pas
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import sqlite3
@@ -46,12 +47,39 @@ class Vault:
         self.max_bytes, self.reserve = max_bytes, reserve
         self.frozen = False
         self._lock = threading.RLock()
-        self._db = sqlite3.connect(self.root / "index.db", check_same_thread=False)
+        self._open(self.root / "index.db")
+        self._used = sum(s for _, s in self._db.execute("SELECT DISTINCT sha, size FROM v"))
+
+    def _open(self, db: str | Path) -> None:
+        self._db = sqlite3.connect(db, check_same_thread=False)
         self._db.execute("CREATE TABLE IF NOT EXISTS v(path TEXT, sha TEXT, size INT, mtime INT, ts REAL)")
         self._db.execute("CREATE INDEX IF NOT EXISTS i ON v(path, ts)")
         self._db.execute("CREATE TABLE IF NOT EXISTS gone(path TEXT PRIMARY KEY, ts REAL)")
         self._db.commit()
-        self._used = sum(s for _, s in self._db.execute("SELECT DISTINCT sha, size FROM v"))
+
+    @classmethod
+    def from_service(cls, root: str | Path) -> "Vault":
+        """Copies gardées par le service Windows, en lecture seule (même journal que service/src/vault.rs)."""
+        v = cls.__new__(cls)
+        v.root = Path(root)
+        v.blobs, v.frozen, v._used, v._lock = v.root / "copies", True, 0, threading.RLock()
+        v._open(":memory:")
+        with open(v.root / "index.jsonl", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                    op, path = r["op"], r["path"]
+                    if op == "copie":
+                        v._db.execute("INSERT INTO v VALUES(?,?,?,?,?)", (path, r["sha"], r["size"], r["mtime"], r["ts"]))
+                    elif op == "oublie":
+                        v._db.execute("DELETE FROM v WHERE path=? AND ts=?", (path, r["ts"]))
+                    elif op == "parti":
+                        v._db.execute("INSERT OR REPLACE INTO gone VALUES(?,?)", (path, r["ts"]))
+                    if op in ("copie", "revenu"):
+                        v._db.execute("DELETE FROM gone WHERE path=?", (path,))
+                except (ValueError, KeyError):
+                    continue  # dernière ligne en cours d'écriture
+        return v
 
     def close(self) -> None:
         with self._lock:

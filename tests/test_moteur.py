@@ -155,7 +155,7 @@ def test_damaged_and_hostile_files(tmp_path: Path):
     assert not diff, f"{len(diff)}\n" + "\n".join(diff[:10])
 
 
-@pytest.mark.parametrize("scenario", attack_scenarios(9) + [{"id": w, "workload": w} for w in WORKLOADS],
+@pytest.mark.parametrize("scenario", attack_scenarios(9) + [{"id": f"{m}/replace", "mode": m, "strategy": "replace"} for m in MODES] + [{"id": w, "workload": w} for w in WORKLOADS],
                          ids=lambda s: s["id"])
 def test_same_alerts(tmp_path: Path, scenario: dict):
     """Chaque événement passe dans les deux moteurs : même alerte, au même instant."""

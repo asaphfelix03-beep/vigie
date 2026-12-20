@@ -41,6 +41,23 @@ conçu pour être inutilisable comme arme et sûr même en cas de mauvaise manip
 - **Pas de fausse sécurité** : la fenêtre rappelle que Vigie ne remplace ni un antivirus, ni une
   sauvegarde débranchée.
 
+## Protection renforcée (service Windows)
+
+- **Droits élevés, surface réduite** : le service tourne en LocalSystem, car geler un programme et
+  lire le journal ETW du noyau l'exigent. Tout le code `unsafe` tient dans `service/src/win.rs` ;
+  le reste du code Rust l'interdit.
+- **Personne d'autre ne commande le service** : seul un administrateur peut l'arrêter ou lui envoyer
+  un ordre (« C'était moi », « Arrêter », « J'ai terminé »). L'application lit son état, sans plus.
+- **Copies réservées** : `C:\Program Files\Vigie\donnees` est lisible par l'utilisateur, modifiable
+  seulement par SYSTEM et les administrateurs. Les copies ne sont pas chiffrées.
+- **Jamais de PID deviné** : le service ne gèle que l'auteur sûr d'une écriture, ou un auteur vu sur
+  au moins 3 fichiers suspects. Le noyau, les processus critiques, les programmes système protégés
+  et `explorer.exe` ne sont jamais gelés. Un gel se défait en un clic.
+- **Désinstallation** : « désactiver » retire le service et garde les copies déjà faites. Pour les
+  effacer aussi : `vigie-service.exe desinstaller --copies`, en administrateur.
+- `tests/essai_service.py` lance un **lanceur administrateur d'essai** qui exécute le service à la
+  demande pendant 2 heures au plus. Il sert aux mesures ; il ne fait pas partie du produit.
+
 ## Divulgation
 
 Vigie n'exploite aucune vulnérabilité. Si vous découvrez un contournement du moteur, documentez

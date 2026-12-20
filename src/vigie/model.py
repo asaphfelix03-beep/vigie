@@ -82,7 +82,9 @@ def heuristic_verdict(p: ContentProfile, baseline: Optional[ContentProfile] = No
     if p.magic_format in NON_UNIFORM_FORMATS and p.frac_uniform_blocks > 0:
         s += 0.5
         why.append(f"bloc(s) aléatoire(s) dans un {p.magic_format}, format jamais uniforme")
-    if p.expected_format and p.magic_format == "unknown" and p.expected_format != "unknown":
+    # Un fichier vide, ou qui n'avait déjà pas d'en-tête, ne prouve rien.
+    headless = baseline is not None and not baseline.magic_known and baseline.ext == p.ext
+    if p.expected_format and not p.magic_known and p.size and not headless:
         s += 0.35 if p.expected_format == "text" else 0.5
         why.append(f"extension .{p.ext} sans en-tête {p.expected_format}")
     if p.base64_ratio > 0.98 and p.sampled_entropy > 5.8 and p.printable_ratio > 0.98:

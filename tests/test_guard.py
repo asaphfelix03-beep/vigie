@@ -177,3 +177,39 @@ def test_halt_commands(monkeypatch):
     monkeypatch.setattr(g.subprocess, "run", lambda cmd, **k: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0))
     assert g.halt_computer(True) and g.halt_computer(False)
     assert calls == [["shutdown", "/h"], ["shutdown", "/s", "/f", "/t", "0"]]
+
+
+def test_service_copies_are_read_back(tmp_path: Path):
+    """Le journal écrit par service/src/vault.rs, relu par l'application pour récupérer les fichiers."""
+    import hashlib
+    import json
+
+    from vigie.service import ServiceGuard
+
+    docs, data = tmp_path / "docs", tmp_path / "donnees"
+    docs.mkdir()
+    good, bad = b"bonne version " * 50, os.urandom(700)
+    sha = hashlib.sha256(good).hexdigest()
+    (data / "copies" / sha[:2]).mkdir(parents=True)
+    (data / "copies" / sha[:2] / sha).write_bytes(good)
+    (docs / "a.txt").write_bytes(bad)  # chiffré depuis
+    lines = [{"op": "copie", "path": str(docs / "a.txt"), "sha": sha, "size": len(good), "mtime": 1, "ts": 10.0},
+             {"op": "copie", "path": str(docs / "b.txt"), "sha": sha, "size": len(good), "mtime": 1, "ts": 10.0},
+             {"op": "parti", "path": str(docs / "b.txt"), "ts": 20.0}]
+    (data / "index.jsonl").write_text("\n".join(map(json.dumps, lines)) + '\n{"op":"co', encoding="utf-8")
+    state = {"actif": True, "ts": time.time(), "dossiers": [str(docs)], "proteges": 2, "octets": len(good),
+             "alerte": {"ts": 30.0, "depuis": 25.0, "regle": "chiffrement de masse", "raisons": ["3 fichiers"]},
+             "fichiers": [str(docs / "a.txt")], "nb_fichiers": 1,
+             "programmes": [{"pid": 7, "nom": "x.exe", "etat": "gelé"}]}
+    (data / "etat.json").write_text(json.dumps(state), encoding="utf-8")
+
+    seen = []
+    sg = ServiceGuard(seen.append, data)
+    assert seen and sg.alert.rule == "chiffrement de masse" and not sg.errors and sg.programs("gelé") == ["x.exe"]
+    ok, failed = sg.recover(tmp_path / "rendus")
+    assert (ok, failed) == (2, [])
+    assert sorted(p.read_bytes() == good for p in (tmp_path / "rendus").rglob("*.txt")) == [True, True]
+    state["ts"] = 0
+    (data / "etat.json").write_text(json.dumps(state), encoding="utf-8")
+    sg.refresh()
+    assert sg.errors and len(seen) == 1  # une alerte n'est annoncée qu'une fois

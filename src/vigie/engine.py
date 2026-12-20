@@ -39,6 +39,7 @@ class EngineConfig:
     window_s: float = 60.0
     k_window: int = 3  # fichiers suspects dans la fenêtre => alerte
     k_cumulative: float = 6.0  # score cumulé (décroissant) => alerte « lente »
+    deleted_s: float = 24 * 3600.0
     half_life_s: float = 6 * 3600.0
     file_threshold: float = 0.5
     note_dirs: int = 3  # même fichier texte créé dans N dossiers
@@ -81,7 +82,7 @@ class _ActorState:
     recent: deque = field(default_factory=deque)  # (ts, path, score)
     suspicious_files: dict = field(default_factory=dict)  # path -> score
     new_files: set = field(default_factory=set)  # suspects écrits sans écraser d'original
-    deleted: set = field(default_factory=set)  # fichiers connus supprimés
+    deleted: dict = field(default_factory=dict)  # fichiers connus supprimés -> quand
     cumulative: float = 0.0  # originaux écrasés
     cumulative_new: float = 0.0  # fichiers nouveaux
     last_ts: float = 0.0
@@ -163,32 +164,41 @@ class DetectionEngine:
 
         if ev.op == "rename" and ev.dest:
             src_k, dst_k = self._key(ev.path), self._key(ev.dest)
-            if src_k in self.baseline:
-                self.baseline[dst_k] = self.baseline.pop(src_k)
+            moved = self.baseline.pop(src_k, None)
+            # Renommer par-dessus un original le détruit : le résultat est jugé comme une écriture.
+            replaced = dst_k in self.baseline and dst_k != src_k
+            if moved and not replaced:
+                self.baseline[dst_k] = moved
             new_ext = ext_of(ev.dest)
             if ev.dest.lower().startswith(ev.path.lower()) and new_ext not in EXT_TO_FORMAT:
                 st.appended_ext[new_ext] += 1
+            if replaced:
+                self._judge(st, ev, ev.dest)
             return self._decide(st, ev)
 
         if ev.op == "delete":
             if self._key(ev.path) in self.baseline:
-                st.deleted.add(self._key(ev.path))
+                st.deleted[self._key(ev.path)] = ev.ts
             return self._decide(st, ev)
 
         # create / write : jugement du contenu
         if ev.op == "create" and self._note_drop(st, ev):
             return self._decide(st, ev)
+        return self._decide(st, ev) if self._judge(st, ev, ev.path) else None
+
+    def _judge(self, st: _ActorState, ev: FileEvent, path: str) -> bool:
+        """Compare le contenu de ``path`` à ce qu'il était. Faux si le fichier est illisible."""
         t0 = time.perf_counter()
-        prof = analyze(ev.path, deep=self.cfg.deep_validation)
+        prof = analyze(path, deep=self.cfg.deep_validation)
         if prof is None:
-            return None
-        pre = self._pre_image(ev.path)
+            return False
+        pre = self._pre_image(path)
         verdict = self.clf.verdict(prof, pre)
         self.analysis_ms.append((time.perf_counter() - t0) * 1000)
-        self.verdicts.append((ev.actor, ev.path, verdict))
+        self.verdicts.append((ev.actor, path, verdict))
         self._decay(st, ev.ts)
+        k = self._key(path)
         if verdict.score >= self.cfg.file_threshold:
-            k = self._key(ev.path)
             if k not in st.suspicious_files:
                 if k in self.baseline:
                     st.cumulative += verdict.score
@@ -197,10 +207,10 @@ class DetectionEngine:
                     st.cumulative_new += verdict.score
             st.suspicious_files[k] = verdict.score
             st.recent.append((ev.ts, k, verdict.score))
-        elif self._key(ev.path) not in st.suspicious_files and pre is None:
+        elif k not in st.suspicious_files and pre is None:
             # Nouveau fichier légitime : il devient sa propre pré-image.
-            self.baseline[self._key(ev.path)] = prof
-        return self._decide(st, ev)
+            self.baseline[k] = prof
+        return True
 
     def _note_drop(self, st: _ActorState, ev: FileEvent) -> bool:
         name = os.path.basename(ev.path).lower()
@@ -226,7 +236,10 @@ class DetectionEngine:
         # Un fichier nouveau ne compte donc qu'à hauteur des originaux supprimés.
         recent = {p for _, p, _ in st.recent}
         n_new = len(recent & st.new_files)
-        n_hit = len(recent) - n_new + min(n_new, len(st.deleted))
+        # Une suppression ancienne n'explique plus un fichier chiffré d'aujourd'hui.
+        st.deleted = {p: t for p, t in st.deleted.items() if ev.ts - t <= cfg.deleted_s}
+        just_deleted = sum(ev.ts - t <= cfg.window_s for t in st.deleted.values())
+        n_hit = len(recent) - n_new + min(n_new, just_deleted)
         cumulative = st.cumulative + min(st.cumulative_new, len(st.deleted))
         reasons: list[str] = []
         ctx = 0
