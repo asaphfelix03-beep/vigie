@@ -12,7 +12,7 @@ conçu pour être inutilisable comme arme et sûr même en cas de mauvaise manip
 | Dossiers interdits | Racines de disque, dossier utilisateur, `%SystemRoot%`, `Program Files` et `ProgramData` sont refusés, même avec un marqueur |
 | Pas de fuite par lien | Les liens symboliques et jonctions qui sortent du bac à sable sont ignorés |
 | Plafond | Plus de 20 000 fichiers : arrêt par sécurité |
-| Réversibilité totale | AES-256-CTR avec une clé conservée dans le bac à sable. `vigie restore` restaure chaque fichier, et le contrôle SHA-256 face au manifeste initial est testé automatiquement pour les 10 combinaisons mode × stratégie |
+| Réversibilité totale | AES-256-CTR avec une clé conservée dans le bac à sable. `vigie restore` restaure chaque fichier, et le contrôle SHA-256 face au manifeste initial est testé automatiquement pour les 12 combinaisons mode × stratégie |
 | Arrêt brutal sans perte | Les métadonnées de restauration sont journalisées **avant** chaque écriture. Un processus tué entre les deux reste restaurable (testé) |
 | Pas de réponse à l'aveugle | Vigie ne gèle ou ne tue que le PID fourni par le capteur, jamais un PID deviné. Avec le capteur `watchdog`, `suspend` et `kill` sont refusés |
 | Aucune capacité offensive | Pas de réseau, pas de propagation, pas de persistance, pas d'élévation de privilèges, pas de suppression des clichés VSS, pas d'arrêt de services |
@@ -28,6 +28,18 @@ conçu pour être inutilisable comme arme et sûr même en cas de mauvaise manip
   est réversible et préserve les preuves.
 - Les alertes contiennent des chemins de fichiers utilisateur, qui peuvent être des données
   personnelles (RGPD). Les traiter et les conserver selon la politique de l'organisation.
+
+## Application grand public
+
+- **Aucun envoi** : l'application ne se connecte pas à Internet.
+- **Copies de secours non chiffrées**, dans `%LOCALAPPDATA%\Vigie`. Elles contiennent les mêmes données
+  personnelles que les originaux, y compris au moins 7 jours après leur suppression. Pour tout effacer,
+  fermer Vigie puis supprimer ce dossier.
+- **Rien d'irréversible sans clic** : l'arrêt de l'ordinateur est toujours une décision de l'utilisateur.
+  La veille prolongée, conseillée par l'ANSSI, est préférée ; à défaut, l'extinction est annoncée comme
+  telle, avec la perte du travail non enregistré.
+- **Pas de fausse sécurité** : la fenêtre rappelle que Vigie ne remplace ni un antivirus, ni une
+  sauvegarde débranchée.
 
 ## Divulgation
 

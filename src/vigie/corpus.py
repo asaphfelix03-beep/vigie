@@ -5,8 +5,8 @@ BMP, SQLite) et des formats légitimement à haute entropie (DOCX/XLSX, PNG,
 JPEG, PDF compressé, ZIP, GZIP) : ce sont ces derniers qui piègent les
 détecteurs fondés sur l'entropie seule.
 
-Pour une évaluation sur données réelles, ``vigie bench --corpus-dir`` accepte
-n'importe quel dossier (par ex. un extrait du corpus public Govdocs1).
+Pour une évaluation sur données réelles : ``vigie bench --real-dir`` avec un
+dossier de vrais fichiers (par ex. un extrait du corpus public Govdocs1).
 """
 
 from __future__ import annotations

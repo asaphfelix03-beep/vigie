@@ -1,46 +1,90 @@
 # Vigie
 
-**Détection précoce de ransomware, y compris quand le chiffrement est partiel ou déguisé.**
+**Vigie prévient quand un programme est en train de bloquer vos fichiers, et vous aide à les récupérer.**
 
-Beaucoup de détecteurs cherchent des fichiers devenus « aléatoires » (entropie élevée). Deux
-problèmes : les archives et les photos ont l'air aléatoires sans être chiffrées, et les ransomwares
-récents ne chiffrent qu'une partie des fichiers pour rester discrets. Vigie regarde plutôt si le
-fichier est **encore valide**, **bloc par bloc**, et le compare à son état d'**avant**.
+Un rançongiciel (ransomware) chiffre vos documents et vos photos, puis réclame de l'argent. Vigie
+surveille vos dossiers, garde des copies de secours et affiche une alerte claire dès les premiers
+fichiers touchés.
 
-## Résultats
+## Pour tout le monde
 
-Corpus synthétique, graines jamais utilisées pendant la mise au point. 14 scénarios d'attaque et 10
-usages légitimes, 3 essais chacun, 120 fichiers par essai. Le processus est gelé à la première alerte.
+1. Décompressez `Vigie.zip`, puis double-cliquez sur `Vigie.exe`. Rien d'autre à installer, aucun
+   droit administrateur.
+2. Cliquez sur « Protéger Documents, Images et Bureau », ou choisissez un dossier.
+3. Cochez « Lancer Vigie au démarrage de Windows ».
 
-| | Entropie seule (B1) | Entropie + type de fichier (B2) | **Vigie** |
+| Si… | Vigie… |
+|---|---|
+| plusieurs fichiers deviennent illisibles | affiche quoi faire, dans l'ordre, et un bouton pour arrêter l'ordinateur tout de suite |
+| des fichiers sont abîmés ou ont disparu | en remet une bonne version dans un nouveau dossier, sans toucher aux autres |
+| vous doutez d'un fichier | dit s'il semble normal, abîmé ou chiffré |
+| c'était vous | reprend la surveillance après un clic sur « C'était moi » |
+
+Tout reste sur votre ordinateur : Vigie n'envoie rien sur Internet.
+
+**À savoir avant de compter dessus**
+
+- Vigie **ne remplace pas un antivirus** et ne peut pas garantir d'arrêter une attaque.
+- Les copies de secours sont sur le même disque : un pirate qui les vise peut les détruire. Gardez
+  aussi une copie sur un disque **débranché**.
+- Ne sont pas copiés : les fichiers de plus de 200 Mo et ceux qui sont « en ligne seulement »
+  (OneDrive). Les copies occupent 20 Go au plus et laissent toujours 5 Go libres.
+- Windows peut afficher « Éditeur inconnu » : le programme n'est pas signé.
+- C'est un projet d'études, pas un produit certifié.
+
+## Ce qui le distingue
+
+Beaucoup de détecteurs cherchent des fichiers devenus « aléatoires » (entropie élevée). Or les
+archives et les photos ont déjà l'air aléatoires, et les rançongiciels récents ne chiffrent qu'une
+partie des fichiers pour rester discrets. Vigie vérifie plutôt si le fichier est **encore valide**,
+**bloc par bloc**, et le compare à son état d'**avant**.
+
+### Sur de vrais fichiers
+
+989 documents publics (corpus Govdocs1) jamais utilisés pendant la mise au point, attaqués de 6 façons
+par notre simulateur, et modifiés de façons légitimes. État antérieur du fichier connu.
+
+| | Entropie seule (B1) | Entropie + type (B2) | **Vigie** |
 |---|---|---|---|
-| Attaques stoppées | 36/42 | 36/42 | **42/42** |
-| Fichiers perdus, en-tête épargné (médiane) | 3 | 43 | **3** |
+| Fichiers attaqués reconnus | 55,4 % | 33,0 % | **99,4 %** |
+| Fichiers sains accusés à tort | 77,0 % | 1,0 % | **0,05 %** (2 sur 4 380) |
+
+### Attaques complètes
+
+Corpus synthétique, 16 scénarios d'attaque et 10 usages légitimes, 3 essais chacun, 120 fichiers par
+essai. Le programme attaquant est gelé à la première alerte.
+
+| | Entropie seule (B1) | Entropie + type (B2) | **Vigie** |
+|---|---|---|---|
+| Attaques stoppées | 42/48 | 36/48 | **48/48** |
+| Fichiers perdus, en-tête épargné (médiane) | 3 | 33 | **3** |
 | Fichiers perdus, chiffré encodé en Base64 | 120 (tous) | 120 (tous) | **3** |
-| Fichiers perdus, attaque lente (médiane) | 11 | 11 | **7** |
+| Fichiers perdus, chiffré caché dans un ZIP valide | 3 | 120 (tous) | **3** |
+| Fichiers perdus, attaque lente (médiane) | 12 | 12 | **7** |
 | Fausses alertes sur usages légitimes | 12/30 | 3/30 | **0/30** |
 
-B1 et B2 utilisent le même moteur comportemental que Vigie : l'écart mesure donc la seule analyse
-de contenu. Tableaux complets : [results/BENCHMARK.md](results/BENCHMARK.md).
+B1 et B2 utilisent le même moteur comportemental que Vigie : l'écart mesure la seule analyse de
+contenu. Tableaux complets : [results/BENCHMARK.md](results/BENCHMARK.md).
 
-**Attaque absente de l'entraînement.** Le modèle d'IA seul s'effondre (0 % sur Base64, 1 % sur
-l'en-tête épargné). Avec les règles explicables, Vigie reste à 100 % et 71 %. C'est pourquoi les
-règles passent en premier et l'IA ne vient qu'en renfort.
+**L'IA seule ne suffit pas.** Face à une attaque absente de l'entraînement, elle tombe à 0 ou 1 % pour
+trois modes sur six ; Vigie reste au-dessus de 95 %. Les règles explicables décident donc, et l'IA
+n'intervient que si l'état antérieur du fichier est inconnu.
 
-## Essayer
+## Pour les développeurs
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -e ".[dev]"
 
+.venv\Scripts\vigie-app                        # l'application
 .venv\Scripts\vigie demo --mode intermittent   # attaque simulée, gelée, puis restaurée
-.venv\Scripts\vigie demo --mode base64
 .venv\Scripts\vigie analyze mon_fichier.docx   # verdict expliqué
-.venv\Scripts\vigie bench                      # refait toutes les mesures (environ 8 min)
+.venv\Scripts\vigie bench                      # refait les mesures (15 à 40 min)
 .venv\Scripts\pytest
+.\construire-exe.ps1                           # fabrique dist\Vigie.zip
 ```
 
-Surveiller un vrai dossier :
+Surveillance pour un poste administré, avec alertes JSON pour un SIEM :
 
 ```powershell
 vigie watch C:\Donnees --honeyfiles                                  # alerte seulement
@@ -50,29 +94,32 @@ vigie watch C:\Donnees --honeyfiles --sensor etw --response suspend  # administr
 
 `--honeyfiles` crée des fichiers-pièges dans le dossier surveillé.
 
-## Comment ça marche
+### Comment ça marche
 
-1. **Contenu** : entropie et test du χ² sur 16 blocs, validité du format, sommes de contrôle internes.
-2. **Avant / après** : un JPEG devenu du texte, un document devenu illisible.
+1. **Contenu** : entropie et test du χ² sur 32 blocs ; structure interne des PDF, Office, images et
+   archives ; contenu des ZIP.
+2. **Avant / après** : un JPEG devenu du texte, des blocs devenus aléatoires.
 3. **Comportement** : 3 originaux détruits en 60 s, ou un score cumulé pour les attaques lentes. Une
    copie qui ne détruit rien ne déclenche rien.
-4. **Réponse** : gel du processus (réversible) et alerte JSON au format ECS pour un SIEM.
+4. **Réponse** : alerte et copies de secours pour un particulier ; gel du processus et alerte au
+   format ECS pour un poste administré.
 
 ## Limites
 
-- **Corpus synthétique et ransomware simulé.** Aucun échantillon réel n'a été exécuté. Les chiffres
-  comparent des méthodes entre elles ; ils ne prédisent pas un taux de détection en production.
-  Première étape suivante : `vigie bench --corpus-dir` sur des fichiers réels.
-- **Contournement connu** : placer le chiffré dans un ZIP valide, ou recalculer les CRC.
-- **Binaires sans format connu, déjà aléatoires** : leur chiffrement est indiscernable d'une
-  réécriture normale. Sans état antérieur connu, Vigie les signale à tort.
-- **Attaque répartie sur de nombreux processus** : le comptage par processus est contourné.
-- **Capteur ETW non testé.** Il exige les droits administrateur. La démo utilise `watchdog`, qui
-  ignore le PID : c'est la démo qui fournit celui du simulateur qu'elle a lancé.
-- **Règles Sysmon, Sigma, EQL et osquery** : syntaxe de fichier vérifiée (sauf EQL), jamais
-  exécutées dans un SIEM.
-- **En réel, la perte est plus élevée** que dans le banc (10 à 11 fichiers sur 150 en démo) :
-  `watchdog` attend 250 ms avant d'analyser. L'analyse coûte environ 100 ms par fichier.
+- **Rançongiciel simulé.** Aucun échantillon réel n'a été exécuté. Les chiffres comparent des
+  méthodes ; ils ne prédisent pas un taux de détection sur le terrain.
+- **Vrais fichiers anciens.** Govdocs1 contient surtout des PDF, pages web, images et documents Office
+  97-2003. Les DOCX et XLSX n'ont été testés que sur des fichiers synthétiques, et les vidéos n'ont pas
+  de contrôle de structure.
+- **L'application alerte, elle n'arrête pas le programme** : sans droits administrateur, Windows ne dit
+  pas lequel écrit. En essai, 13 à 25 fichiers sur 60 étaient déjà touchés quand la fenêtre s'est
+  affichée. Tous sont récupérables tant que les copies de secours sont intactes.
+- **Contournements connus** : recalculer les CRC d'un PNG, ranger le chiffré dans un 7z ou un RAR,
+  répartir l'attaque sur de nombreux processus (pour la surveillance par processus).
+- **Données sans format connu, déjà aléatoires** : leur chiffrement est indiscernable d'une
+  réécriture normale. « Vérifier un fichier » répond alors « Impossible à dire ».
+- **Capteur ETW non testé** (droits administrateur requis). Règles Sysmon, Sigma, EQL et osquery :
+  jamais exécutées dans un SIEM.
 
 ## Documentation
 

@@ -19,6 +19,7 @@ Modes de chiffrement (inspirés de tactiques documentées) :
                 « magic » du format et tromper les contrôles de type
 ``base64``      chiffrement intégral puis encodage Base64 : l'entropie tombe
                 à ~6 bits/octet, sous les seuils des détecteurs classiques
+``archive``     chiffrement intégral rangé dans un ZIP parfaitement valide
 ==============  ===============================================================
 
 Stratégies : ``inplace`` (écrasement puis renommage, le plus courant) ou
@@ -33,9 +34,11 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import os
 import time
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
@@ -45,7 +48,7 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from .events import FileEvent
 from .sandbox import JOURNAL, KEY_FILE, MANIFEST, SandboxError, iter_sandbox_files, require_sandbox
 
-MODES = ("full", "header", "intermittent", "skip-header", "base64")
+MODES = ("full", "header", "intermittent", "skip-header", "base64", "archive")
 STRATEGIES = ("inplace", "copy")
 CHUNK = 4096
 STRIDE = 16384
@@ -82,7 +85,7 @@ class VirtualClock(Clock):
 
 
 def _regions(mode: str, n: int) -> list[tuple[int, int]]:
-    if mode in ("full", "base64"):
+    if mode in ("full", "base64", "archive"):
         return [(0, n)]
     if mode == "header":
         return [(0, min(n, CHUNK))]
@@ -98,6 +101,26 @@ def _ctr(key: bytes, nonce: bytes, offset: int):
 def _apply(data: bytearray, key: bytes, nonce: bytes, regions) -> None:
     for a, b in regions:
         data[a:b] = _ctr(key, nonce, a).update(bytes(data[a:b]))
+
+
+def _wrap(mode: str, data: bytes, name: str) -> bytes:
+    if mode == "base64":
+        return base64.encodebytes(data)
+    if mode == "archive":
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr(name, data)
+        return buf.getvalue()
+    return data
+
+
+def _unwrap(mode: str, body: bytes) -> bytes:
+    if mode == "base64":
+        return base64.decodebytes(body)
+    if mode == "archive":
+        with zipfile.ZipFile(io.BytesIO(body)) as z:
+            return z.read(z.namelist()[0])
+    return body
 
 
 def _sha256(p: Path) -> str:
@@ -192,7 +215,7 @@ class SafeRansomwareSimulator:
         nonce = os.urandom(16)
         regions = _regions(self.mode, n)
         _apply(data, key, nonce, regions)
-        payload = base64.encodebytes(bytes(data)) if self.mode == "base64" else bytes(data)
+        payload = _wrap(self.mode, bytes(data), p.name)
         dest = p.with_name(p.name + self.ext)
         # Journal écrit AVANT le fichier : un arrêt brutal reste réversible.
         with open(self.root / JOURNAL, "a", encoding="utf-8") as j:
@@ -229,7 +252,7 @@ def restore(sandbox: str | Path) -> tuple[int, int]:
             raise SandboxError("journal altéré : chemin hors du bac à sable")
         if not (orig.exists() and _sha256(orig) == manifest[e["orig"]]):  # sinon : arrêté avant l'écriture
             body = (dest if dest.exists() else orig).read_bytes()
-            data = bytearray(base64.decodebytes(body) if e["mode"] == "base64" else body)
+            data = bytearray(_unwrap(e["mode"], body))
             _apply(data, key, bytes.fromhex(e["nonce"]), _regions(e["mode"], e["size"]))
             orig.write_bytes(bytes(data))
         if _sha256(orig) == manifest[e["orig"]]:

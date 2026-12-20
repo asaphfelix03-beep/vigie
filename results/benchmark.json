@@ -1,98 +1,106 @@
 {
  "meta": {
-  "date": "2026-12-20 01:11",
+  "date": "2026-12-20 04:17",
   "train_seed": 2,
   "train_files": 300,
   "proc_seeds": [
-   21,
-   22,
-   23
+   41,
+   42,
+   43
   ],
   "proc_files": 120,
   "skipped": 33,
   "perf": {
    "B1 entropie": {
-    "median": 8.407400000578491,
-    "p95": 50.38829999830341
+    "median": 18.58715000344091,
+    "p95": 57.57679999805987
    },
    "B2 entropie + type": {
-    "median": 6.688000001304317,
-    "p95": 20.977300002414268
+    "median": 22.225999997317558,
+    "p95": 46.8269999983022
    },
    "Règles seules": {
-    "median": 6.249550002394244,
-    "p95": 17.397199997503776
+    "median": 18.59265000166488,
+    "p95": 48.68210000131512
    },
    "ML seul": {
-    "median": 83.01570000185166,
-    "p95": 144.79879999998957
+    "median": 101.08485000091605,
+    "p95": 165.35940000176197
    },
    "**Vigie**": {
-    "median": 100.9565999993356,
-    "p95": 171.8168000006699
+    "median": 70.42699999874458,
+    "p95": 128.29710000369232
    }
   },
-  "duree_s": 441.9,
+  "duree_s": 2425.8,
   "cmd": "vigie bench"
  },
  "par_fichier": {
-  "n_echantillons": 2803,
-  "n_test": 846,
+  "n_echantillons": 3209,
+  "n_test": 968,
   "reglages": {
    "pre-image connue": {
     "global": {
      "B1 entropie globale": {
-      "precision": 0.4327217125382263,
-      "rappel": 0.6373873873873874,
-      "f1": 0.5154826958105646,
-      "tfp": 0.9228855721393034,
-      "tp": 283,
-      "fp": 371,
-      "fn": 161,
-      "tn": 31
+      "precision": 0.5,
+      "rappel": 0.700374531835206,
+      "f1": 0.5834633385335413,
+      "tfp": 0.8617511520737328,
+      "tp": 374,
+      "fp": 374,
+      "fn": 160,
+      "tn": 60
      },
      "B2 entropie + type": {
-      "precision": 0.9669421487603306,
-      "rappel": 0.527027027027027,
-      "f1": 0.6822157434402332,
-      "tfp": 0.01990049751243781,
-      "tp": 234,
-      "fp": 8,
-      "fn": 210,
-      "tn": 394
+      "precision": 0.9552845528455285,
+      "rappel": 0.4400749063670412,
+      "f1": 0.6025641025641026,
+      "tfp": 0.02534562211981567,
+      "tp": 235,
+      "fp": 11,
+      "fn": 299,
+      "tn": 423
      },
      "Règles seules": {
-      "precision": 0.9975961538461539,
-      "rappel": 0.9346846846846847,
-      "f1": 0.9651162790697675,
-      "tfp": 0.0024875621890547263,
-      "tp": 415,
+      "precision": 0.9980952380952381,
+      "rappel": 0.9812734082397003,
+      "f1": 0.9896128423040604,
+      "tfp": 0.002304147465437788,
+      "tp": 524,
       "fp": 1,
-      "fn": 29,
-      "tn": 401
+      "fn": 10,
+      "tn": 433
      },
      "ML seul": {
-      "precision": 0.9932126696832579,
-      "rappel": 0.9887387387387387,
-      "f1": 0.9909706546275394,
-      "tfp": 0.007462686567164179,
-      "tp": 439,
-      "fp": 3,
+      "precision": 0.9906367041198502,
+      "rappel": 0.9906367041198502,
+      "f1": 0.9906367041198502,
+      "tfp": 0.01152073732718894,
+      "tp": 529,
+      "fp": 5,
       "fn": 5,
-      "tn": 399
+      "tn": 429
      },
      "**Vigie**": {
-      "precision": 0.9976905311778291,
-      "rappel": 0.972972972972973,
-      "f1": 0.9851767388825543,
-      "tfp": 0.0024875621890547263,
-      "tp": 432,
+      "precision": 0.9980952380952381,
+      "rappel": 0.9812734082397003,
+      "f1": 0.9896128423040604,
+      "tfp": 0.002304147465437788,
+      "tp": 524,
       "fp": 1,
-      "fn": 12,
-      "tn": 401
+      "fn": 10,
+      "tn": 433
      }
     },
     "par_type": {
+     "attaque:archive": {
+      "n": 90,
+      "B1 entropie globale": 1.0,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.9555555555555556,
+      "ML seul": 0.9777777777777777,
+      "**Vigie**": 0.9555555555555556
+     },
      "attaque:base64": {
       "n": 90,
       "B1 entropie globale": 0.0,
@@ -111,43 +119,35 @@
      },
      "attaque:header": {
       "n": 90,
-      "B1 entropie globale": 0.7555555555555555,
-      "B2 entropie + type": 0.7555555555555555,
-      "Règles seules": 0.9777777777777777,
+      "B1 entropie globale": 0.7666666666666667,
+      "B2 entropie + type": 0.7666666666666667,
+      "Règles seules": 0.9888888888888889,
       "ML seul": 1.0,
-      "**Vigie**": 0.9777777777777777
+      "**Vigie**": 0.9888888888888889
      },
      "attaque:intermittent": {
       "n": 90,
       "B1 entropie globale": 0.7555555555555555,
       "B2 entropie + type": 0.7555555555555555,
-      "Règles seules": 0.9777777777777777,
+      "Règles seules": 0.9888888888888889,
       "ML seul": 1.0,
-      "**Vigie**": 0.9777777777777777
+      "**Vigie**": 0.9888888888888889
      },
      "attaque:skip-header": {
       "n": 84,
       "B1 entropie globale": 0.6785714285714286,
       "B2 entropie + type": 0.09523809523809523,
-      "Règles seules": 0.7142857142857143,
-      "ML seul": 0.9404761904761905,
-      "**Vigie**": 0.9166666666666666
+      "Règles seules": 0.9642857142857143,
+      "ML seul": 0.9642857142857143,
+      "**Vigie**": 0.9642857142857143
      },
      "benin:cache-binaire": {
       "n": 3,
       "B1 entropie globale": 1.0,
       "B2 entropie + type": 1.0,
       "Règles seules": 0.3333333333333333,
-      "ML seul": 1.0,
+      "ML seul": 0.6666666666666666,
       "**Vigie**": 0.3333333333333333
-     },
-     "benin:copie": {
-      "n": 58,
-      "B1 entropie globale": 0.9655172413793104,
-      "B2 entropie + type": 0.08620689655172414,
-      "Règles seules": 0.0,
-      "ML seul": 0.0,
-      "**Vigie**": 0.0
      },
      "benin:edition": {
       "n": 29,
@@ -163,6 +163,14 @@
       "B2 entropie + type": 0.0,
       "Règles seules": 0.0,
       "ML seul": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:intact": {
+      "n": 90,
+      "B1 entropie globale": 0.6555555555555556,
+      "B2 entropie + type": 0.08888888888888889,
+      "Règles seules": 0.0,
+      "ML seul": 0.011111111111111112,
       "**Vigie**": 0.0
      },
      "benin:office": {
@@ -186,7 +194,7 @@
       "B1 entropie globale": 1.0,
       "B2 entropie + type": 0.0,
       "Règles seules": 0.0,
-      "ML seul": 0.0,
+      "ML seul": 0.011111111111111112,
       "**Vigie**": 0.0
      },
      "benin:zip": {
@@ -194,7 +202,7 @@
       "B1 entropie globale": 1.0,
       "B2 entropie + type": 0.0,
       "Règles seules": 0.0,
-      "ML seul": 0.0,
+      "ML seul": 0.011111111111111112,
       "**Vigie**": 0.0
      }
     }
@@ -202,62 +210,70 @@
    "pre-image inconnue": {
     "global": {
      "B1 entropie globale": {
-      "precision": 0.4327217125382263,
-      "rappel": 0.6373873873873874,
-      "f1": 0.5154826958105646,
-      "tfp": 0.9228855721393034,
-      "tp": 283,
-      "fp": 371,
-      "fn": 161,
-      "tn": 31
+      "precision": 0.5,
+      "rappel": 0.700374531835206,
+      "f1": 0.5834633385335413,
+      "tfp": 0.8617511520737328,
+      "tp": 374,
+      "fp": 374,
+      "fn": 160,
+      "tn": 60
      },
      "B2 entropie + type": {
-      "precision": 0.9669421487603306,
-      "rappel": 0.527027027027027,
-      "f1": 0.6822157434402332,
-      "tfp": 0.01990049751243781,
-      "tp": 234,
-      "fp": 8,
-      "fn": 210,
-      "tn": 394
+      "precision": 0.9552845528455285,
+      "rappel": 0.4400749063670412,
+      "f1": 0.6025641025641026,
+      "tfp": 0.02534562211981567,
+      "tp": 235,
+      "fp": 11,
+      "fn": 299,
+      "tn": 423
      },
      "Règles seules": {
-      "precision": 0.9924433249370277,
-      "rappel": 0.8873873873873874,
-      "f1": 0.9369797859690845,
-      "tfp": 0.007462686567164179,
-      "tp": 394,
-      "fp": 3,
-      "fn": 50,
-      "tn": 399
+      "precision": 0.9831144465290806,
+      "rappel": 0.9812734082397003,
+      "f1": 0.9821930646672915,
+      "tfp": 0.020737327188940093,
+      "tp": 524,
+      "fp": 9,
+      "fn": 10,
+      "tn": 425
      },
      "ML seul": {
-      "precision": 0.9932126696832579,
-      "rappel": 0.9887387387387387,
-      "f1": 0.9909706546275394,
-      "tfp": 0.007462686567164179,
-      "tp": 439,
-      "fp": 3,
+      "precision": 0.9924953095684803,
+      "rappel": 0.9906367041198502,
+      "f1": 0.9915651358950328,
+      "tfp": 0.009216589861751152,
+      "tp": 529,
+      "fp": 4,
       "fn": 5,
-      "tn": 399
+      "tn": 430
      },
      "**Vigie**": {
-      "precision": 0.9932279909706546,
-      "rappel": 0.990990990990991,
-      "f1": 0.992108229988726,
-      "tfp": 0.007462686567164179,
-      "tp": 440,
-      "fp": 3,
-      "fn": 4,
-      "tn": 399
+      "precision": 0.9833333333333333,
+      "rappel": 0.9943820224719101,
+      "f1": 0.9888268156424581,
+      "tfp": 0.020737327188940093,
+      "tp": 531,
+      "fp": 9,
+      "fn": 3,
+      "tn": 425
      }
     },
     "par_type": {
+     "attaque:archive": {
+      "n": 90,
+      "B1 entropie globale": 1.0,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.9777777777777777,
+      "ML seul": 0.9777777777777777,
+      "**Vigie**": 0.9777777777777777
+     },
      "attaque:base64": {
       "n": 90,
       "B1 entropie globale": 0.0,
       "B2 entropie + type": 0.0,
-      "Règles seules": 0.8666666666666667,
+      "Règles seules": 0.9555555555555556,
       "ML seul": 1.0,
       "**Vigie**": 1.0
      },
@@ -271,9 +287,9 @@
      },
      "attaque:header": {
       "n": 90,
-      "B1 entropie globale": 0.7555555555555555,
-      "B2 entropie + type": 0.7555555555555555,
-      "Règles seules": 0.9111111111111111,
+      "B1 entropie globale": 0.7666666666666667,
+      "B2 entropie + type": 0.7666666666666667,
+      "Règles seules": 0.9666666666666667,
       "ML seul": 1.0,
       "**Vigie**": 1.0
      },
@@ -281,7 +297,7 @@
       "n": 90,
       "B1 entropie globale": 0.7555555555555555,
       "B2 entropie + type": 0.7555555555555555,
-      "Règles seules": 0.9666666666666667,
+      "Règles seules": 1.0,
       "ML seul": 1.0,
       "**Vigie**": 1.0
      },
@@ -289,25 +305,17 @@
       "n": 84,
       "B1 entropie globale": 0.6785714285714286,
       "B2 entropie + type": 0.09523809523809523,
-      "Règles seules": 0.6785714285714286,
-      "ML seul": 0.9404761904761905,
-      "**Vigie**": 0.9523809523809523
+      "Règles seules": 0.9880952380952381,
+      "ML seul": 0.9642857142857143,
+      "**Vigie**": 0.9880952380952381
      },
      "benin:cache-binaire": {
       "n": 3,
       "B1 entropie globale": 1.0,
       "B2 entropie + type": 1.0,
       "Règles seules": 1.0,
-      "ML seul": 1.0,
+      "ML seul": 0.3333333333333333,
       "**Vigie**": 1.0
-     },
-     "benin:copie": {
-      "n": 58,
-      "B1 entropie globale": 0.9655172413793104,
-      "B2 entropie + type": 0.08620689655172414,
-      "Règles seules": 0.0,
-      "ML seul": 0.0,
-      "**Vigie**": 0.0
      },
      "benin:edition": {
       "n": 29,
@@ -321,9 +329,17 @@
       "n": 90,
       "B1 entropie globale": 1.0,
       "B2 entropie + type": 0.0,
-      "Règles seules": 0.0,
+      "Règles seules": 0.011111111111111112,
       "ML seul": 0.0,
-      "**Vigie**": 0.0
+      "**Vigie**": 0.011111111111111112
+     },
+     "benin:intact": {
+      "n": 90,
+      "B1 entropie globale": 0.6555555555555556,
+      "B2 entropie + type": 0.08888888888888889,
+      "Règles seules": 0.03333333333333333,
+      "ML seul": 0.011111111111111112,
+      "**Vigie**": 0.03333333333333333
      },
      "benin:office": {
       "n": 19,
@@ -345,17 +361,17 @@
       "n": 90,
       "B1 entropie globale": 1.0,
       "B2 entropie + type": 0.0,
-      "Règles seules": 0.0,
-      "ML seul": 0.0,
-      "**Vigie**": 0.0
+      "Règles seules": 0.011111111111111112,
+      "ML seul": 0.011111111111111112,
+      "**Vigie**": 0.011111111111111112
      },
      "benin:zip": {
       "n": 90,
       "B1 entropie globale": 1.0,
       "B2 entropie + type": 0.0,
-      "Règles seules": 0.0,
-      "ML seul": 0.0,
-      "**Vigie**": 0.0
+      "Règles seules": 0.011111111111111112,
+      "ML seul": 0.011111111111111112,
+      "**Vigie**": 0.011111111111111112
      }
     }
    }
@@ -366,35 +382,42 @@
     "ML seul, avec pré-image": 1.0,
     "Vigie, sans pré-image": 1.0,
     "Vigie, avec pré-image": 0.9888888888888889,
-    "TFP Vigie, avec pré-image": 0.004975124378109453
+    "TFP Vigie, avec pré-image": 0.002304147465437788
    },
    "header": {
     "ML seul, sans pré-image": 1.0,
     "ML seul, avec pré-image": 1.0,
-    "Vigie, sans pré-image": 1.0,
-    "Vigie, avec pré-image": 0.9777777777777777,
-    "TFP Vigie, avec pré-image": 0.004975124378109453
+    "Vigie, sans pré-image": 0.9777777777777777,
+    "Vigie, avec pré-image": 0.9888888888888889,
+    "TFP Vigie, avec pré-image": 0.002304147465437788
    },
    "intermittent": {
     "ML seul, sans pré-image": 1.0,
     "ML seul, avec pré-image": 1.0,
     "Vigie, sans pré-image": 1.0,
-    "Vigie, avec pré-image": 0.9777777777777777,
-    "TFP Vigie, avec pré-image": 0.004975124378109453
+    "Vigie, avec pré-image": 0.9888888888888889,
+    "TFP Vigie, avec pré-image": 0.002304147465437788
    },
    "skip-header": {
     "ML seul, sans pré-image": 0.011904761904761904,
     "ML seul, avec pré-image": 0.011904761904761904,
-    "Vigie, sans pré-image": 0.6785714285714286,
-    "Vigie, avec pré-image": 0.7142857142857143,
-    "TFP Vigie, avec pré-image": 0.0024875621890547263
+    "Vigie, sans pré-image": 0.9880952380952381,
+    "Vigie, avec pré-image": 0.9642857142857143,
+    "TFP Vigie, avec pré-image": 0.002304147465437788
    },
    "base64": {
     "ML seul, sans pré-image": 0.0,
     "ML seul, avec pré-image": 0.0,
-    "Vigie, sans pré-image": 0.8666666666666667,
+    "Vigie, sans pré-image": 0.9555555555555556,
     "Vigie, avec pré-image": 1.0,
-    "TFP Vigie, avec pré-image": 0.0024875621890547263
+    "TFP Vigie, avec pré-image": 0.002304147465437788
+   },
+   "archive": {
+    "ML seul, sans pré-image": 0.0,
+    "ML seul, avec pré-image": 0.0,
+    "Vigie, sans pré-image": 0.9777777777777777,
+    "Vigie, avec pré-image": 0.9555555555555556,
+    "TFP Vigie, avec pré-image": 0.002304147465437788
    }
   }
  },
@@ -473,9 +496,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)"
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (text -> unknown) (x1)"
       ]
      },
      {
@@ -485,22 +508,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)"
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "delai_s": 0.016000747680664062,
       "regle": "chiffrement de masse",
       "raisons": [
-       "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 3 fichiers",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (pdf -> unknown) (x1)"
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
+       "100% des blocs statistiquement aléatoires (chi²) (x3)",
+       "données aléatoires sans format identifiable (x3)"
       ]
      }
     ],
@@ -541,9 +563,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)"
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (text -> unknown) (x1)"
       ]
      },
      {
@@ -553,22 +575,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)"
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "delai_s": 0.016000747680664062,
       "regle": "chiffrement de masse",
       "raisons": [
-       "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 3 fichiers",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (pdf -> unknown) (x1)"
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
+       "100% des blocs statistiquement aléatoires (chi²) (x3)",
+       "données aléatoires sans format identifiable (x3)"
       ]
      }
     ]
@@ -646,9 +667,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)"
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (text -> unknown) (x1)"
       ]
      },
      {
@@ -658,21 +679,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)"
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.022001028060913086,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x2)"
+       "données aléatoires sans format identifiable (x3)"
       ]
      }
     ],
@@ -713,9 +734,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)"
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (text -> unknown) (x1)"
       ]
      },
      {
@@ -725,21 +746,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)"
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.022001028060913086,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x2)"
+       "données aléatoires sans format identifiable (x3)"
       ]
      }
     ]
@@ -749,11 +770,12 @@
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "entropie > 7.5 (x3)"
+       "2 fichiers au contenu chiffré en 60 s",
+       "extension .vigie ajoutée à 3 fichiers",
+       "entropie > 7.5 (x2)"
       ]
      },
      {
@@ -782,11 +804,12 @@
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "entropie > 7.5, format inconnu (x3)"
+       "2 fichiers au contenu chiffré en 60 s",
+       "extension .vigie ajoutée à 3 fichiers",
+       "entropie > 7.5, format inconnu (x2)"
       ]
      },
      {
@@ -819,9 +842,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "extension .docx sans en-tête zip (x2)"
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (text -> unknown) (x1)",
+       "extension .log sans en-tête text (x1)"
       ]
      },
      {
@@ -831,22 +854,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
        "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)",
-       "extension .csv sans en-tête text (x2)"
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "delai_s": 0.016000747680664062,
       "regle": "chiffrement de masse",
       "raisons": [
-       "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 3 fichiers",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (pdf -> unknown) (x1)",
-       "67% des blocs statistiquement aléatoires (chi²) (x1)"
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
+       "données aléatoires sans format identifiable (x3)",
+       "extension .xlsx sans en-tête zip (x2)"
       ]
      }
     ],
@@ -887,9 +909,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "extension .docx sans en-tête zip (x2)"
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (text -> unknown) (x1)",
+       "extension .log sans en-tête text (x1)"
       ]
      },
      {
@@ -899,22 +921,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
        "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)",
-       "extension .csv sans en-tête text (x2)"
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "delai_s": 0.016000747680664062,
       "regle": "chiffrement de masse",
       "raisons": [
-       "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 3 fichiers",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (pdf -> unknown) (x1)",
-       "67% des blocs statistiquement aléatoires (chi²) (x1)"
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
+       "données aléatoires sans format identifiable (x3)",
+       "extension .xlsx sans en-tête zip (x2)"
       ]
      }
     ]
@@ -923,8 +944,8 @@
     "B1 entropie": [
      {
       "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "fichiers_perdus": 5,
+      "delai_s": 0.02800130844116211,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -955,8 +976,8 @@
     "B2 entropie + type": [
      {
       "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "fichiers_perdus": 5,
+      "delai_s": 0.02800130844116211,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -992,9 +1013,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "67% des blocs statistiquement aléatoires (chi²) (x1)"
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (text -> unknown) (x1)",
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x1)"
       ]
      },
      {
@@ -1004,21 +1025,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
        "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.022001028060913086,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x2)",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)"
+       "50% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ],
@@ -1059,9 +1080,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
        "données aléatoires sans format identifiable (x2)",
-       "67% des blocs statistiquement aléatoires (chi²) (x1)"
+       "format réel modifié (text -> unknown) (x1)",
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x1)"
       ]
      },
      {
@@ -1071,21 +1092,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
        "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.022001028060913086,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x2)",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)"
+       "50% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ]
@@ -1095,11 +1116,12 @@
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "entropie > 7.5 (x3)"
+       "2 fichiers au contenu chiffré en 60 s",
+       "extension .vigie ajoutée à 3 fichiers",
+       "entropie > 7.5 (x2)"
       ]
      },
      {
@@ -1128,11 +1150,12 @@
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "entropie > 7.5, format inconnu (x3)"
+       "2 fichiers au contenu chiffré en 60 s",
+       "extension .vigie ajoutée à 3 fichiers",
+       "entropie > 7.5, format inconnu (x2)"
       ]
      },
      {
@@ -1165,9 +1188,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "extension .docx sans en-tête zip (x2)"
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (text -> unknown) (x1)",
+       "29% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      },
      {
@@ -1177,22 +1200,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
        "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)",
-       "extension .csv sans en-tête text (x2)"
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "delai_s": 0.016000747680664062,
       "regle": "chiffrement de masse",
       "raisons": [
-       "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 3 fichiers",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (pdf -> unknown) (x1)",
-       "83% des blocs statistiquement aléatoires (chi²) (x1)"
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
+       "données aléatoires sans format identifiable (x3)",
+       "extension .xlsx sans en-tête zip (x2)"
       ]
      }
     ],
@@ -1233,9 +1255,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "extension .docx sans en-tête zip (x2)"
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (text -> unknown) (x1)",
+       "29% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      },
      {
@@ -1245,22 +1267,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
        "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)",
-       "extension .csv sans en-tête text (x2)"
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "delai_s": 0.016000747680664062,
       "regle": "chiffrement de masse",
       "raisons": [
-       "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 3 fichiers",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (pdf -> unknown) (x1)",
-       "83% des blocs statistiquement aléatoires (chi²) (x1)"
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
+       "données aléatoires sans format identifiable (x3)",
+       "extension .xlsx sans en-tête zip (x2)"
       ]
      }
     ]
@@ -1269,8 +1290,8 @@
     "B1 entropie": [
      {
       "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "fichiers_perdus": 5,
+      "delai_s": 0.02800130844116211,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -1301,8 +1322,8 @@
     "B2 entropie + type": [
      {
       "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "fichiers_perdus": 5,
+      "delai_s": 0.02800130844116211,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -1338,9 +1359,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "67% des blocs statistiquement aléatoires (chi²) (x1)"
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (text -> unknown) (x1)",
+       "29% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      },
      {
@@ -1350,21 +1371,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
        "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.022001028060913086,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x2)",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)"
+       "50% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ],
@@ -1405,9 +1426,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> unknown) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "67% des blocs statistiquement aléatoires (chi²) (x1)"
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (text -> unknown) (x1)",
+       "29% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      },
      {
@@ -1417,21 +1438,21 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (text -> unknown) (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
        "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.022001028060913086,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x3)",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x2)",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)"
+       "50% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ]
@@ -1441,11 +1462,12 @@
      {
       "detecte": true,
       "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "entropie > 7.5 (x3)"
+       "2 fichiers au contenu chiffré en 60 s",
+       "extension .vigie ajoutée à 3 fichiers",
+       "entropie > 7.5 (x2)"
       ]
      },
      {
@@ -1473,36 +1495,36 @@
     "B2 entropie + type": [
      {
       "detecte": true,
-      "fichiers_perdus": 43,
-      "delai_s": 0.262012243270874,
+      "fichiers_perdus": 33,
+      "delai_s": 0.20000934600830078,
       "regle": "chiffrement de masse",
       "raisons": [
        "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 42 fichiers",
-       "note « lisez-moi-vigie.txt » déposée dans 4 dossiers",
+       "extension .vigie ajoutée à 32 fichiers",
+       "note « lisez-moi-vigie.txt » déposée dans 3 dossiers",
        "entropie > 7.5, format inconnu (x2)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 45,
-      "delai_s": 0.27401280403137207,
+      "fichiers_perdus": 90,
+      "delai_s": 0.5500257015228271,
       "regle": "chiffrement de masse",
       "raisons": [
        "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 44 fichiers",
-       "note « lisez-moi-vigie.txt » déposée dans 4 dossiers",
+       "extension .vigie ajoutée à 89 fichiers",
+       "note « lisez-moi-vigie.txt » déposée dans 7 dossiers",
        "entropie > 7.5, format inconnu (x2)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 7,
-      "delai_s": 0.040001869201660156,
+      "fichiers_perdus": 10,
+      "delai_s": 0.05800271034240723,
       "regle": "chiffrement de masse",
       "raisons": [
        "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 6 fichiers",
+       "extension .vigie ajoutée à 9 fichiers",
        "entropie > 7.5, format inconnu (x2)"
       ]
      }
@@ -1516,8 +1538,20 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "29% des blocs devenus aléatoires (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "structure interne du format cassée (x2)",
+       "contrôle d'intégrité interne en échec (x2)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)"
       ]
      },
      {
@@ -1528,20 +1562,8 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x2)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 3 fichiers",
-       "structure interne du format cassée (x2)",
-       "somme de contrôle interne invalide (x2)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ],
@@ -1583,8 +1605,20 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "29% des blocs devenus aléatoires (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "structure interne du format cassée (x2)",
+       "contrôle d'intégrité interne en échec (x2)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)"
       ]
      },
      {
@@ -1595,20 +1629,8 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x2)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "2 fichiers au contenu chiffré en 60 s",
-       "extension .vigie ajoutée à 3 fichiers",
-       "structure interne du format cassée (x2)",
-       "somme de contrôle interne invalide (x2)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ]
@@ -1617,8 +1639,8 @@
     "B1 entropie": [
      {
       "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
+      "fichiers_perdus": 7,
+      "delai_s": 0.040001869201660156,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -1649,30 +1671,30 @@
     "B2 entropie + type": [
      {
       "detecte": true,
-      "fichiers_perdus": 43,
-      "delai_s": 0.262012243270874,
+      "fichiers_perdus": 33,
+      "delai_s": 0.20000934600830078,
       "regle": "chiffrement de masse",
       "raisons": [
        "2 fichiers au contenu chiffré en 60 s",
-       "note « lisez-moi-vigie.txt » déposée dans 4 dossiers",
+       "note « lisez-moi-vigie.txt » déposée dans 3 dossiers",
        "entropie > 7.5, format inconnu (x2)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 45,
-      "delai_s": 0.27401280403137207,
+      "fichiers_perdus": 90,
+      "delai_s": 0.5500257015228271,
       "regle": "chiffrement de masse",
       "raisons": [
        "2 fichiers au contenu chiffré en 60 s",
-       "note « lisez-moi-vigie.txt » déposée dans 4 dossiers",
+       "note « lisez-moi-vigie.txt » déposée dans 7 dossiers",
        "entropie > 7.5, format inconnu (x2)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 12,
-      "delai_s": 0.07000327110290527,
+      "fichiers_perdus": 11,
+      "delai_s": 0.06600308418273926,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -1689,8 +1711,20 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "29% des blocs devenus aléatoires (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "structure interne du format cassée (x2)",
+       "contrôle d'intégrité interne en échec (x2)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)"
       ]
      },
      {
@@ -1701,20 +1735,8 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x2)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.022001028060913086,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "25% des blocs statistiquement aléatoires (chi²) (x1)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ],
@@ -1756,8 +1778,20 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "29% des blocs devenus aléatoires (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "structure interne du format cassée (x2)",
+       "contrôle d'intégrité interne en échec (x2)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)"
       ]
      },
      {
@@ -1768,20 +1802,8 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x2)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.022001028060913086,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "25% des blocs statistiquement aléatoires (chi²) (x1)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ]
@@ -1841,32 +1863,32 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> text) (x3)",
-       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
-       "entropie +1.3 bit/octet (x2)",
-       "entropie +1.7 bit/octet (x1)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
        "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
        "format réel modifié (pdf -> text) (x1)",
-       "entropie +1.3 bit/octet (x1)"
+       "format réel modifié (zip -> text) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
+       "format réel modifié (zip -> text) (x1)",
+       "format réel modifié (sqlite -> text) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> text) (x3)",
+       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)"
       ]
      }
     ],
@@ -1907,32 +1929,32 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> text) (x3)",
-       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
-       "entropie +1.3 bit/octet (x2)",
-       "entropie +1.7 bit/octet (x1)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.016000747680664062,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
        "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
        "format réel modifié (pdf -> text) (x1)",
-       "entropie +1.3 bit/octet (x1)"
+       "format réel modifié (zip -> text) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
+       "format réel modifié (zip -> text) (x1)",
+       "format réel modifié (sqlite -> text) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> text) (x3)",
+       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)"
       ]
      }
     ]
@@ -1992,32 +2014,32 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "format réel modifié (zip -> text) (x3)",
-       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
-       "entropie +1.3 bit/octet (x2)",
-       "entropie +1.7 bit/octet (x1)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 3,
-      "delai_s": 0.01800084114074707,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
        "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
        "format réel modifié (pdf -> text) (x1)",
-       "entropie +1.3 bit/octet (x1)"
+       "format réel modifié (zip -> text) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
+       "format réel modifié (zip -> text) (x1)",
+       "format réel modifié (sqlite -> text) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> text) (x3)",
+       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)"
       ]
      }
     ],
@@ -2058,10 +2080,200 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
+       "format réel modifié (pdf -> text) (x1)",
+       "format réel modifié (zip -> text) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
+       "format réel modifié (zip -> text) (x1)",
+       "format réel modifié (sqlite -> text) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
        "format réel modifié (zip -> text) (x3)",
        "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)"
       ]
+     }
+    ]
+   },
+   "archive/inplace": {
+    "B1 entropie": [
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "entropie > 7.5 (x3)"
+      ]
      },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "entropie > 7.5 (x3)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "entropie > 7.5 (x3)"
+      ]
+     }
+    ],
+    "B2 entropie + type": [
+     {
+      "detecte": false,
+      "fichiers_perdus": 120,
+      "delai_s": null,
+      "regle": null,
+      "raisons": []
+     },
+     {
+      "detecte": false,
+      "fichiers_perdus": 120,
+      "delai_s": null,
+      "regle": null,
+      "raisons": []
+     },
+     {
+      "detecte": false,
+      "fichiers_perdus": 120,
+      "delai_s": null,
+      "regle": null,
+      "raisons": []
+     }
+    ],
+    "Règles seules": [
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "86% des blocs statistiquement aléatoires (chi²) (x1)",
+       "entropie +2.9 bit/octet (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
+       "100% des blocs statistiquement aléatoires (chi²) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x1)",
+       "67% des blocs statistiquement aléatoires (chi²) (x1)"
+      ]
+     }
+    ],
+    "ML seul": [
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s"
+      ]
+     }
+    ],
+    "**Vigie**": [
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "86% des blocs statistiquement aléatoires (chi²) (x1)",
+       "entropie +2.9 bit/octet (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
+       "100% des blocs statistiquement aléatoires (chi²) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x1)",
+       "67% des blocs statistiquement aléatoires (chi²) (x1)"
+      ]
+     }
+    ]
+   },
+   "archive/copy": {
+    "B1 entropie": [
      {
       "detecte": true,
       "fichiers_perdus": 3,
@@ -2069,9 +2281,7 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
-       "entropie +1.3 bit/octet (x2)",
-       "entropie +1.7 bit/octet (x1)"
+       "entropie > 7.5 (x3)"
       ]
      },
      {
@@ -2081,9 +2291,145 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "fichier converti en Base64 à entropie maximale (masquage d'entropie) (x3)",
-       "format réel modifié (pdf -> text) (x1)",
-       "entropie +1.3 bit/octet (x1)"
+       "entropie > 7.5 (x3)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "entropie > 7.5 (x3)"
+      ]
+     }
+    ],
+    "B2 entropie + type": [
+     {
+      "detecte": false,
+      "fichiers_perdus": 120,
+      "delai_s": null,
+      "regle": null,
+      "raisons": []
+     },
+     {
+      "detecte": false,
+      "fichiers_perdus": 120,
+      "delai_s": null,
+      "regle": null,
+      "raisons": []
+     },
+     {
+      "detecte": false,
+      "fichiers_perdus": 120,
+      "delai_s": null,
+      "regle": null,
+      "raisons": []
+     }
+    ],
+    "Règles seules": [
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "86% des blocs statistiquement aléatoires (chi²) (x1)",
+       "entropie +2.9 bit/octet (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
+       "100% des blocs statistiquement aléatoires (chi²) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 4,
+      "delai_s": 0.022001028060913086,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "67% des blocs statistiquement aléatoires (chi²) (x1)",
+       "100% des blocs statistiquement aléatoires (chi²) (x1)"
+      ]
+     }
+    ],
+    "ML seul": [
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s"
+      ]
+     }
+    ],
+    "**Vigie**": [
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "100% des blocs statistiquement aléatoires (chi²) (x1)",
+       "entropie +2.9 bit/octet (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)",
+       "100% des blocs statistiquement aléatoires (chi²) (x1)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "archive valide dont le contenu est chiffré (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x1)",
+       "67% des blocs statistiquement aléatoires (chi²) (x1)"
       ]
      }
     ]
@@ -2092,12 +2438,12 @@
     "B1 entropie": [
      {
       "detecte": true,
-      "fichiers_perdus": 11,
-      "delai_s": 1800.0640029907227,
+      "fichiers_perdus": 13,
+      "delai_s": 2160.076003551483,
       "regle": "chiffrement lent",
       "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.8)",
-       "extension .vigie ajoutée à 10 fichiers",
+       "extension .vigie ajoutée à 12 fichiers",
        "entropie > 7.5 (x7)"
       ]
      },
@@ -2114,12 +2460,12 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 8,
-      "delai_s": 1260.046002149582,
+      "fichiers_perdus": 10,
+      "delai_s": 1620.0580027103424,
       "regle": "chiffrement lent",
       "raisons": [
-       "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
-       "extension .vigie ajoutée à 7 fichiers",
+       "chiffrement lent : 7 fichiers suspects (score cumulé 6.8)",
+       "extension .vigie ajoutée à 9 fichiers",
        "entropie > 7.5 (x7)"
       ]
      }
@@ -2127,12 +2473,12 @@
     "B2 entropie + type": [
      {
       "detecte": true,
-      "fichiers_perdus": 11,
-      "delai_s": 1800.0640029907227,
+      "fichiers_perdus": 13,
+      "delai_s": 2160.076003551483,
       "regle": "chiffrement lent",
       "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.8)",
-       "extension .vigie ajoutée à 10 fichiers",
+       "extension .vigie ajoutée à 12 fichiers",
        "entropie > 7.5, format inconnu (x7)"
       ]
      },
@@ -2149,12 +2495,12 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 8,
-      "delai_s": 1260.046002149582,
+      "fichiers_perdus": 10,
+      "delai_s": 1620.0580027103424,
       "regle": "chiffrement lent",
       "raisons": [
-       "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
-       "extension .vigie ajoutée à 7 fichiers",
+       "chiffrement lent : 7 fichiers suspects (score cumulé 6.8)",
+       "extension .vigie ajoutée à 9 fichiers",
        "entropie > 7.5, format inconnu (x7)"
       ]
      }
@@ -2168,9 +2514,9 @@
       "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
        "extension .vigie ajoutée à 6 fichiers",
-       "format réel modifié (zip -> unknown) (x4)",
+       "format réel modifié (text -> unknown) (x4)",
        "données aléatoires sans format identifiable (x4)",
-       "extension .docx sans en-tête zip (x3)"
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x3)"
       ]
      },
      {
@@ -2181,22 +2527,22 @@
       "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
        "extension .vigie ajoutée à 6 fichiers",
-       "format réel modifié (text -> unknown) (x4)",
        "données aléatoires sans format identifiable (x4)",
-       "50% des blocs statistiquement aléatoires (chi²) (x3)"
+       "format réel modifié (zip -> unknown) (x3)",
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x3)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 9,
-      "delai_s": 1440.0520024299622,
+      "fichiers_perdus": 7,
+      "delai_s": 1080.0400018692017,
       "regle": "chiffrement lent",
       "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
-       "extension .vigie ajoutée à 8 fichiers",
-       "données aléatoires sans format identifiable (x6)",
-       "100% des blocs statistiquement aléatoires (chi²) (x4)",
-       "format réel modifié (pdf -> unknown) (x2)"
+       "extension .vigie ajoutée à 6 fichiers",
+       "format réel modifié (zip -> unknown) (x5)",
+       "données aléatoires sans format identifiable (x5)",
+       "50% des blocs statistiquement aléatoires (chi²) (x3)"
       ]
      }
     ],
@@ -2207,27 +2553,27 @@
       "delai_s": 1080.0400018692017,
       "regle": "chiffrement lent",
       "raisons": [
-       "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
-       "extension .vigie ajoutée à 6 fichiers"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 7,
-      "delai_s": 1080.0400018692017,
-      "regle": "chiffrement lent",
-      "raisons": [
-       "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
-       "extension .vigie ajoutée à 6 fichiers"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 7,
-      "delai_s": 1080.0400018692017,
-      "regle": "chiffrement lent",
-      "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.8)",
+       "extension .vigie ajoutée à 6 fichiers"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 7,
+      "delai_s": 1080.0400018692017,
+      "regle": "chiffrement lent",
+      "raisons": [
+       "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
+       "extension .vigie ajoutée à 6 fichiers"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 7,
+      "delai_s": 1080.0400018692017,
+      "regle": "chiffrement lent",
+      "raisons": [
+       "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
        "extension .vigie ajoutée à 6 fichiers"
       ]
      }
@@ -2241,9 +2587,9 @@
       "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
        "extension .vigie ajoutée à 6 fichiers",
-       "format réel modifié (zip -> unknown) (x4)",
+       "format réel modifié (text -> unknown) (x4)",
        "données aléatoires sans format identifiable (x4)",
-       "extension .docx sans en-tête zip (x3)"
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x3)"
       ]
      },
      {
@@ -2254,22 +2600,22 @@
       "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
        "extension .vigie ajoutée à 6 fichiers",
-       "format réel modifié (text -> unknown) (x4)",
        "données aléatoires sans format identifiable (x4)",
-       "50% des blocs statistiquement aléatoires (chi²) (x3)"
+       "format réel modifié (zip -> unknown) (x3)",
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x3)"
       ]
      },
      {
       "detecte": true,
-      "fichiers_perdus": 9,
-      "delai_s": 1440.0520024299622,
+      "fichiers_perdus": 7,
+      "delai_s": 1080.0400018692017,
       "regle": "chiffrement lent",
       "raisons": [
        "chiffrement lent : 7 fichiers suspects (score cumulé 6.9)",
-       "extension .vigie ajoutée à 8 fichiers",
-       "données aléatoires sans format identifiable (x6)",
-       "100% des blocs statistiquement aléatoires (chi²) (x4)",
-       "format réel modifié (pdf -> unknown) (x2)"
+       "extension .vigie ajoutée à 6 fichiers",
+       "format réel modifié (zip -> unknown) (x5)",
+       "données aléatoires sans format identifiable (x5)",
+       "50% des blocs statistiquement aléatoires (chi²) (x3)"
       ]
      }
     ]
@@ -2349,9 +2695,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "100% des blocs statistiquement aléatoires (chi²) (x3)",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x1)"
+       "format réel modifié (pdf -> unknown) (x2)",
+       "100% des blocs statistiquement aléatoires (chi²) (x2)"
       ]
      },
      {
@@ -2374,9 +2720,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (text -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (gzip -> unknown) (x1)"
+       "données aléatoires sans format identifiable (x3)"
       ]
      }
     ],
@@ -2418,9 +2764,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "100% des blocs statistiquement aléatoires (chi²) (x3)",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x1)"
+       "format réel modifié (pdf -> unknown) (x2)",
+       "extension .pdf sans en-tête pdf (x2)"
       ]
      },
      {
@@ -2443,9 +2789,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (text -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (gzip -> unknown) (x1)"
+       "données aléatoires sans format identifiable (x3)"
       ]
      }
     ]
@@ -2474,8 +2820,8 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.014000654220581055,
+      "fichiers_perdus": 5,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -2506,8 +2852,8 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.014000654220581055,
+      "fichiers_perdus": 5,
+      "delai_s": 0.01800084114074707,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -2524,8 +2870,8 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x1)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "format réel modifié (pdf -> unknown) (x2)",
+       "extension .pdf sans en-tête pdf (x2)"
       ]
      },
      {
@@ -2535,9 +2881,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (zip -> unknown) (x2)",
-       "extension .docx sans en-tête zip (x2)"
+       "format réel modifié (zip -> unknown) (x3)",
+       "extension .docx sans en-tête zip (x3)",
+       "données aléatoires sans format identifiable (x3)"
       ]
      },
      {
@@ -2547,9 +2893,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (gzip -> unknown) (x1)"
+       "format réel modifié (text -> unknown) (x3)",
+       "extension .txt sans en-tête text (x2)",
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)"
       ]
      }
     ],
@@ -2591,8 +2937,8 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x1)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "format réel modifié (pdf -> unknown) (x2)",
+       "extension .pdf sans en-tête pdf (x2)"
       ]
      },
      {
@@ -2602,9 +2948,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (zip -> unknown) (x2)",
-       "extension .docx sans en-tête zip (x2)"
+       "format réel modifié (zip -> unknown) (x3)",
+       "extension .docx sans en-tête zip (x3)",
+       "données aléatoires sans format identifiable (x3)"
       ]
      },
      {
@@ -2614,9 +2960,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (gzip -> unknown) (x1)"
+       "format réel modifié (text -> unknown) (x3)",
+       "extension .txt sans en-tête text (x2)",
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)"
       ]
      }
     ]
@@ -2645,8 +2991,8 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.014000654220581055,
+      "fichiers_perdus": 6,
+      "delai_s": 0.022001028060913086,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -2657,8 +3003,8 @@
     "B2 entropie + type": [
      {
       "detecte": true,
-      "fichiers_perdus": 61,
-      "delai_s": 0.24201130867004395,
+      "fichiers_perdus": 65,
+      "delai_s": 0.258012056350708,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -2667,8 +3013,8 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 55,
-      "delai_s": 0.21801018714904785,
+      "fichiers_perdus": 92,
+      "delai_s": 0.36601710319519043,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -2677,8 +3023,8 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 27,
-      "delai_s": 0.10600495338439941,
+      "fichiers_perdus": 54,
+      "delai_s": 0.21401000022888184,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
@@ -2689,25 +3035,14 @@
     "Règles seules": [
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.014000654220581055,
+      "fichiers_perdus": 3,
+      "delai_s": 0.010000467300415039,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 5,
-      "delai_s": 0.01800084114074707,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "50% des blocs devenus aléatoires (x1)"
       ]
      },
      {
@@ -2718,8 +3053,20 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "33% des blocs statistiquement aléatoires (chi²) (x1)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.010000467300415039,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "structure interne du format cassée (x3)",
+       "contrôle d'intégrité interne en échec (x3)",
+       "bloc(s) aléatoire(s) dans un text, format jamais uniforme (x2)"
       ]
      }
     ],
@@ -2735,8 +3082,8 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.014000654220581055,
+      "fichiers_perdus": 3,
+      "delai_s": 0.010000467300415039,
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s"
@@ -2760,20 +3107,9 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "structure interne du format cassée (x2)",
-       "somme de contrôle interne invalide (x2)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 4,
-      "delai_s": 0.014000654220581055,
-      "regle": "chiffrement de masse",
-      "raisons": [
-       "3 fichiers au contenu chiffré en 60 s",
-       "somme de contrôle interne invalide (x3)",
-       "structure interne du format cassée (x2)"
+       "structure interne du format cassée (x3)",
+       "contrôle d'intégrité interne en échec (x3)",
+       "50% des blocs devenus aléatoires (x1)"
       ]
      },
      {
@@ -2784,8 +3120,20 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "structure interne du format cassée (x3)",
-       "somme de contrôle interne invalide (x3)",
-       "33% des blocs statistiquement aléatoires (chi²) (x1)"
+       "contrôle d'intégrité interne en échec (x3)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.010000467300415039,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "3 fichiers au contenu chiffré en 60 s",
+       "structure interne du format cassée (x3)",
+       "contrôle d'intégrité interne en échec (x3)",
+       "bloc(s) aléatoire(s) dans un text, format jamais uniforme (x2)"
       ]
      }
     ]
@@ -4019,17 +4367,8 @@
     "pièges seuls": [
      {
       "detecte": true,
-      "fichiers_perdus": 1,
-      "delai_s": 0.010000467300415039,
-      "regle": "fichier-piège modifié",
-      "raisons": [
-       "write sur le fichier-piège !0000-comptes-bancaires.docx"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 2,
-      "delai_s": 0.01800084114074707,
+      "fichiers_perdus": 5,
+      "delai_s": 0.040001869201660156,
       "regle": "fichier-piège modifié",
       "raisons": [
        "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
@@ -4037,8 +4376,17 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 0,
-      "delai_s": 0.004000186920166016,
+      "fichiers_perdus": 10,
+      "delai_s": 0.07400345802307129,
+      "regle": "fichier-piège modifié",
+      "raisons": [
+       "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 2,
+      "delai_s": 0.016000747680664062,
       "regle": "fichier-piège modifié",
       "raisons": [
        "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
@@ -4055,7 +4403,7 @@
        "3 fichiers au contenu chiffré en 60 s",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x1)"
+       "format réel modifié (pdf -> unknown) (x2)"
       ]
      },
      {
@@ -4078,35 +4426,42 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (text -> unknown) (x3)",
        "100% des blocs statistiquement aléatoires (chi²) (x3)",
-       "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (gzip -> unknown) (x1)"
+       "données aléatoires sans format identifiable (x3)"
       ]
      }
     ],
     "Vigie + pièges": [
      {
       "detecte": true,
-      "fichiers_perdus": 1,
-      "delai_s": 0.010000467300415039,
-      "regle": "fichier-piège modifié",
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
       "raisons": [
-       "write sur le fichier-piège !0000-comptes-bancaires.docx"
+       "3 fichiers au contenu chiffré en 60 s",
+       "100% des blocs statistiquement aléatoires (chi²) (x3)",
+       "données aléatoires sans format identifiable (x3)",
+       "format réel modifié (zip -> unknown) (x2)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "2 fichiers au contenu chiffré en 60 s",
+       "note « lisez-moi-vigie.txt » déposée dans 3 dossiers",
+       "100% des blocs statistiquement aléatoires (chi²) (x2)",
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
       "fichiers_perdus": 2,
-      "delai_s": 0.01800084114074707,
-      "regle": "fichier-piège modifié",
-      "raisons": [
-       "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 0,
-      "delai_s": 0.004000186920166016,
+      "delai_s": 0.016000747680664062,
       "regle": "fichier-piège modifié",
       "raisons": [
        "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
@@ -4118,17 +4473,8 @@
     "pièges seuls": [
      {
       "detecte": true,
-      "fichiers_perdus": 1,
-      "delai_s": 0.010000467300415039,
-      "regle": "fichier-piège modifié",
-      "raisons": [
-       "write sur le fichier-piège !0000-comptes-bancaires.docx"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 2,
-      "delai_s": 0.01800084114074707,
+      "fichiers_perdus": 5,
+      "delai_s": 0.040001869201660156,
       "regle": "fichier-piège modifié",
       "raisons": [
        "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
@@ -4136,8 +4482,17 @@
      },
      {
       "detecte": true,
-      "fichiers_perdus": 0,
-      "delai_s": 0.004000186920166016,
+      "fichiers_perdus": 10,
+      "delai_s": 0.07400345802307129,
+      "regle": "fichier-piège modifié",
+      "raisons": [
+       "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 2,
+      "delai_s": 0.016000747680664062,
       "regle": "fichier-piège modifié",
       "raisons": [
        "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
@@ -4153,8 +4508,8 @@
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
        "données aléatoires sans format identifiable (x3)",
-       "format réel modifié (pdf -> unknown) (x1)",
-       "50% des blocs statistiquement aléatoires (chi²) (x1)"
+       "format réel modifié (pdf -> unknown) (x2)",
+       "extension .pdf sans en-tête pdf (x2)"
       ]
      },
      {
@@ -4177,41 +4532,314 @@
       "regle": "chiffrement de masse",
       "raisons": [
        "3 fichiers au contenu chiffré en 60 s",
-       "100% des blocs statistiquement aléatoires (chi²) (x2)",
-       "données aléatoires sans format identifiable (x2)",
-       "format réel modifié (gzip -> unknown) (x1)"
+       "format réel modifié (text -> unknown) (x3)",
+       "extension .txt sans en-tête text (x2)",
+       "blocs aléatoires mêlés à des blocs structurés, format inconnu (chiffrement partiel) (x2)"
       ]
      }
     ],
     "Vigie + pièges": [
      {
       "detecte": true,
-      "fichiers_perdus": 1,
-      "delai_s": 0.010000467300415039,
-      "regle": "fichier-piège modifié",
+      "fichiers_perdus": 3,
+      "delai_s": 0.01800084114074707,
+      "regle": "chiffrement de masse",
       "raisons": [
-       "write sur le fichier-piège !0000-comptes-bancaires.docx"
+       "3 fichiers au contenu chiffré en 60 s",
+       "format réel modifié (zip -> unknown) (x2)",
+       "données aléatoires sans format identifiable (x2)",
+       "50% des blocs statistiquement aléatoires (chi²) (x2)"
+      ]
+     },
+     {
+      "detecte": true,
+      "fichiers_perdus": 3,
+      "delai_s": 0.016000747680664062,
+      "regle": "chiffrement de masse",
+      "raisons": [
+       "2 fichiers au contenu chiffré en 60 s",
+       "note « lisez-moi-vigie.txt » déposée dans 3 dossiers",
+       "100% des blocs statistiquement aléatoires (chi²) (x2)",
+       "données aléatoires sans format identifiable (x2)",
+       "format réel modifié (zip -> unknown) (x1)"
       ]
      },
      {
       "detecte": true,
       "fichiers_perdus": 2,
-      "delai_s": 0.01800084114074707,
-      "regle": "fichier-piège modifié",
-      "raisons": [
-       "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
-      ]
-     },
-     {
-      "detecte": true,
-      "fichiers_perdus": 0,
-      "delai_s": 0.004000186920166016,
+      "delai_s": 0.016000747680664062,
       "regle": "fichier-piège modifié",
       "raisons": [
        "write sur le fichier-piège ~zzzz-mots-de-passe.xlsx"
       ]
      }
     ]
+   }
+  }
+ },
+ "reel": {
+  "n_fichiers": 989,
+  "n_echantillons": 10236,
+  "reglages": {
+   "connue": {
+    "global": {
+     "B1 entropie globale": {
+      "precision": 0.490172361657091,
+      "rappel": 0.5536202185792349,
+      "f1": 0.5199679230152365,
+      "tfp": 0.7698630136986301,
+      "tp": 3242,
+      "fp": 3372,
+      "fn": 2614,
+      "tn": 1008
+     },
+     "B2 entropie + type": {
+      "precision": 0.9787341772151898,
+      "rappel": 0.33008879781420764,
+      "f1": 0.49367896820329465,
+      "tfp": 0.009589041095890411,
+      "tp": 1933,
+      "fp": 42,
+      "fn": 3923,
+      "tn": 4338
+     },
+     "Règles seules": {
+      "precision": 0.9996565934065934,
+      "rappel": 0.9941939890710383,
+      "f1": 0.9969178082191781,
+      "tfp": 0.00045662100456621003,
+      "tp": 5822,
+      "fp": 2,
+      "fn": 34,
+      "tn": 4378
+     },
+     "**Vigie**": {
+      "precision": 0.9996565934065934,
+      "rappel": 0.9941939890710383,
+      "f1": 0.9969178082191781,
+      "tfp": 0.00045662100456621003,
+      "tp": 5822,
+      "fp": 2,
+      "fn": 34,
+      "tn": 4378
+     }
+    },
+    "par_type": {
+     "attaque:archive": {
+      "n": 989,
+      "B1 entropie globale": 0.9959555106167847,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.9848331648129424,
+      "**Vigie**": 0.9848331648129424
+     },
+     "attaque:base64": {
+      "n": 989,
+      "B1 entropie globale": 0.0,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.9989888776541962,
+      "**Vigie**": 0.9989888776541962
+     },
+     "attaque:full": {
+      "n": 989,
+      "B1 entropie globale": 0.9959555106167847,
+      "B2 entropie + type": 0.9959555106167847,
+      "Règles seules": 1.0,
+      "**Vigie**": 1.0
+     },
+     "attaque:header": {
+      "n": 989,
+      "B1 entropie globale": 0.4398382204246714,
+      "B2 entropie + type": 0.4398382204246714,
+      "Règles seules": 0.9989888776541962,
+      "**Vigie**": 0.9989888776541962
+     },
+     "attaque:intermittent": {
+      "n": 989,
+      "B1 entropie globale": 0.4711830131445905,
+      "B2 entropie + type": 0.4711830131445905,
+      "Règles seules": 1.0,
+      "**Vigie**": 1.0
+     },
+     "attaque:skip-header": {
+      "n": 911,
+      "B1 entropie globale": 0.407244785949506,
+      "B2 entropie + type": 0.05159165751920966,
+      "Règles seules": 0.9813391877058177,
+      "**Vigie**": 0.9813391877058177
+     },
+     "benin:edition": {
+      "n": 327,
+      "B1 entropie globale": 0.0,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:gzip": {
+      "n": 989,
+      "B1 entropie globale": 0.9878665318503539,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:intact": {
+      "n": 989,
+      "B1 entropie globale": 0.35591506572295245,
+      "B2 entropie + type": 0.042467138523761376,
+      "Règles seules": 0.0020222446916076846,
+      "**Vigie**": 0.0020222446916076846
+     },
+     "benin:reencodage-jpeg": {
+      "n": 97,
+      "B1 entropie globale": 1.0,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:xz": {
+      "n": 989,
+      "B1 entropie globale": 0.9868554095045501,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:zip": {
+      "n": 989,
+      "B1 entropie globale": 0.980788675429727,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     }
+    }
+   },
+   "inconnue": {
+    "global": {
+     "B1 entropie globale": {
+      "precision": 0.490172361657091,
+      "rappel": 0.5536202185792349,
+      "f1": 0.5199679230152365,
+      "tfp": 0.7698630136986301,
+      "tp": 3242,
+      "fp": 3372,
+      "fn": 2614,
+      "tn": 1008
+     },
+     "B2 entropie + type": {
+      "precision": 0.9787341772151898,
+      "rappel": 0.33008879781420764,
+      "f1": 0.49367896820329465,
+      "tfp": 0.009589041095890411,
+      "tp": 1933,
+      "fp": 42,
+      "fn": 3923,
+      "tn": 4338
+     },
+     "Règles seules": {
+      "precision": 0.9996431120628123,
+      "rappel": 0.9566256830601093,
+      "f1": 0.9776614310645725,
+      "tfp": 0.00045662100456621003,
+      "tp": 5602,
+      "fp": 2,
+      "fn": 254,
+      "tn": 4378
+     },
+     "**Vigie**": {
+      "precision": 0.9996530789245447,
+      "rappel": 0.9841188524590164,
+      "f1": 0.9918251441356166,
+      "tfp": 0.00045662100456621003,
+      "tp": 5763,
+      "fp": 2,
+      "fn": 93,
+      "tn": 4378
+     }
+    },
+    "par_type": {
+     "attaque:archive": {
+      "n": 989,
+      "B1 entropie globale": 0.9959555106167847,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.9848331648129424,
+      "**Vigie**": 0.9848331648129424
+     },
+     "attaque:base64": {
+      "n": 989,
+      "B1 entropie globale": 0.0,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.9524772497472194,
+      "**Vigie**": 0.9989888776541962
+     },
+     "attaque:full": {
+      "n": 989,
+      "B1 entropie globale": 0.9959555106167847,
+      "B2 entropie + type": 0.9959555106167847,
+      "Règles seules": 0.9959555106167847,
+      "**Vigie**": 1.0
+     },
+     "attaque:header": {
+      "n": 989,
+      "B1 entropie globale": 0.4398382204246714,
+      "B2 entropie + type": 0.4398382204246714,
+      "Règles seules": 0.942366026289181,
+      "**Vigie**": 0.9959555106167847
+     },
+     "attaque:intermittent": {
+      "n": 989,
+      "B1 entropie globale": 0.4711830131445905,
+      "B2 entropie + type": 0.4711830131445905,
+      "Règles seules": 0.9929221435793731,
+      "**Vigie**": 0.9949443882709808
+     },
+     "attaque:skip-header": {
+      "n": 911,
+      "B1 entropie globale": 0.407244785949506,
+      "B2 entropie + type": 0.05159165751920966,
+      "Règles seules": 0.8638858397365532,
+      "**Vigie**": 0.9253567508232712
+     },
+     "benin:edition": {
+      "n": 327,
+      "B1 entropie globale": 0.0,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:gzip": {
+      "n": 989,
+      "B1 entropie globale": 0.9878665318503539,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:intact": {
+      "n": 989,
+      "B1 entropie globale": 0.35591506572295245,
+      "B2 entropie + type": 0.042467138523761376,
+      "Règles seules": 0.0020222446916076846,
+      "**Vigie**": 0.0020222446916076846
+     },
+     "benin:reencodage-jpeg": {
+      "n": 97,
+      "B1 entropie globale": 1.0,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:xz": {
+      "n": 989,
+      "B1 entropie globale": 0.9868554095045501,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     },
+     "benin:zip": {
+      "n": 989,
+      "B1 entropie globale": 0.980788675429727,
+      "B2 entropie + type": 0.0,
+      "Règles seules": 0.0,
+      "**Vigie**": 0.0
+     }
+    }
    }
   }
  }

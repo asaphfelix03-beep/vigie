@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vigie"
-version = "1.0.0"
+version = "1.1.0"
 description = "Vigie : détection précoce de ransomware résistante au chiffrement intermittent et aux faux positifs de compression"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -22,9 +22,13 @@ dependencies = [
 [project.optional-dependencies]
 etw = ["pywintrace>=0.3"]
 dev = ["pytest>=8", "pyyaml>=6"]
+exe = ["pyinstaller>=6"]
 
 [project.scripts]
 vigie = "vigie.cli:main"
+
+[project.gui-scripts]
+vigie-app = "vigie.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

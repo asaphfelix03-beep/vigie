@@ -16,10 +16,12 @@ from typing import Optional
 import joblib
 import numpy as np
 
-from .features import (FEATURE_NAMES, NON_UNIFORM_FORMATS, ContentProfile, feature_vector,
-                       format_shift)
+from .features import (ARCHIVE_FORMATS, FEATURE_NAMES, NON_UNIFORM_FORMATS, SELF_CHECKED_FORMATS,
+                       ContentProfile, feature_vector, format_shift)
 
 DEFAULT_MODEL = Path(__file__).resolve().parents[2] / "models" / "vigie_rf.joblib"
+
+ML_THRESHOLD = 0.9
 
 
 @dataclass
@@ -42,7 +44,16 @@ def heuristic_verdict(p: ContentProfile, baseline: Optional[ContentProfile] = No
     """Règles transparentes. Chaque règle répond à une limite précise."""
     s, why = 0.0, []
     was_random = always_random(p, baseline)
-    legit_ok = p.legit_high_entropy and p.structure_ok == 1.0 and p.deep_valid != 0.0
+    # Même format, même taille, mais des blocs devenus aléatoires : chiffrement partiel. Inutile
+    # pour les formats dont le contrôle d'intégrité couvre déjà tout le contenu.
+    gained = (baseline is not None and baseline.magic_format == p.magic_format
+              and p.magic_format not in SELF_CHECKED_FORMATS
+              and abs(p.size - baseline.size) <= 0.1 * baseline.size
+              and p.frac_uniform_blocks - baseline.frac_uniform_blocks >= 0.12)
+    # Compresser un fichier déjà aléatoire ne prouve rien non plus.
+    hidden = p.inner_random >= 0.5 and not (
+        baseline is not None and not baseline.magic_known and baseline.frac_uniform_blocks >= 0.5)
+    legit_ok = p.legit_high_entropy and p.structure_ok == 1.0 and p.deep_valid != 0.0 and not (hidden or gained)
 
     if baseline is not None and format_shift(baseline, p):
         s += 0.5
@@ -53,9 +64,18 @@ def heuristic_verdict(p: ContentProfile, baseline: Optional[ContentProfile] = No
     elif p.structure_ok == 0.0 and p.magic_known:
         s += 0.25
         why.append(f"{p.magic_format} : structure incohérente")
+    if hidden:
+        s += 0.6
+        why.append("archive valide dont le contenu est chiffré")
+    if gained:
+        s += 0.5
+        why.append(f"{p.frac_uniform_blocks - baseline.frac_uniform_blocks:.0%} des blocs devenus aléatoires")
+    if p.inner_locked and baseline is not None and baseline.magic_format not in ARCHIVE_FORMATS:
+        s += 0.9
+        why.append("fichier remplacé par une archive protégée par mot de passe")
     if p.deep_valid == 0.0 and p.magic_known:
-        s += 0.2
-        why.append("somme de contrôle interne invalide")
+        s += 0.25 if p.structure_ok == 0.0 else 0.5
+        why.append("contrôle d'intégrité interne en échec")
     if p.frac_uniform_blocks >= 0.15 and not legit_ok and not was_random:
         s += 0.35
         why.append(f"{p.frac_uniform_blocks:.0%} des blocs statistiquement aléatoires (chi²)")
@@ -63,15 +83,15 @@ def heuristic_verdict(p: ContentProfile, baseline: Optional[ContentProfile] = No
         s += 0.5
         why.append(f"bloc(s) aléatoire(s) dans un {p.magic_format}, format jamais uniforme")
     if p.expected_format and p.magic_format == "unknown" and p.expected_format != "unknown":
-        s += 0.15
+        s += 0.35 if p.expected_format == "text" else 0.5
         why.append(f"extension .{p.ext} sans en-tête {p.expected_format}")
     if p.base64_ratio > 0.98 and p.sampled_entropy > 5.8 and p.printable_ratio > 0.98:
-        if baseline is not None and baseline.base64_ratio < 0.9:
+        if baseline is not None and (baseline.base64_ratio < 0.9 or baseline.sampled_entropy < 5.5):
             s += 0.5
             why.append("fichier converti en Base64 à entropie maximale (masquage d'entropie)")
         elif baseline is None:
             # Base64 légitime : .pem, .b64, pièces jointes... dont l'extension est textuelle.
-            s += 0.35 if p.expected_format == "text" else 0.5
+            s += 0.35 if p.ext == "txt" else 0.5
             why.append("contenu entièrement Base64 à entropie maximale pour cet alphabet")
     if not p.magic_known and p.frac_uniform_blocks > 0 and not was_random:
         ents = p.block_entropies or [8.0]
@@ -86,15 +106,16 @@ def heuristic_verdict(p: ContentProfile, baseline: Optional[ContentProfile] = No
         why.append(f"entropie +{p.sampled_entropy - baseline.sampled_entropy:.1f} bit/octet")
     if legit_ok:
         s -= 0.4
-        why.append(f"{p.magic_format} valide (compression légitime)")
+        why.append(f"{p.magic_format} : structure interne vérifiée")
     return Verdict(float(min(1.0, max(0.0, s))), why)
 
 
 class FileClassifier:
-    """Règles d'abord, modèle ML en renfort.
+    """Règles d'abord ; modèle ML seulement quand la pré-image du fichier est inconnue.
 
-    Le banc d'essai montre que les deux se complètent : les règles généralisent aux
-    modes d'attaque inédits, le modèle rattrape les cas ténus (en-tête épargné)."""
+    Mesuré sur de vrais fichiers : pré-image connue, le modèle n'ajoute aucune détection ;
+    inconnue, il en ajoute, mais au seuil usuel de 0,5 il accuse un tiers des fichiers
+    de programmes intacts. D'où le seuil ML_THRESHOLD."""
 
     def __init__(self, model_path: Optional[Path] = None, use_ml: bool = True):
         self.model = None
@@ -116,10 +137,10 @@ class FileClassifier:
 
     def verdict(self, p: ContentProfile, baseline: Optional[ContentProfile] = None) -> Verdict:
         h = heuristic_verdict(p, baseline)
-        if self.model is None or h.suspicious or (not p.magic_known and always_random(p, baseline)):
+        if self.model is None or h.suspicious or baseline is not None:
             return h
-        prob = self.ml_score(p, baseline)
-        return Verdict(max(h.score, prob), [f"modèle ML : p={prob:.2f}"] + h.reasons)
+        prob = self.ml_score(p)
+        return Verdict(prob, [f"modèle ML : p={prob:.2f}"] + h.reasons) if prob >= ML_THRESHOLD else h
 
     def ml_score(self, p: ContentProfile, baseline: Optional[ContentProfile] = None) -> float:
         x = np.asarray([feature_vector(p, baseline)], dtype=np.float64)

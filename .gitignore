@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 results/bench.log
 results/alerts.jsonl
+build/
+dist/

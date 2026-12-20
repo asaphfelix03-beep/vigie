@@ -61,7 +61,8 @@ def _cmd_analyze(a):
 def _cmd_bench(a):
     from .bench import run_benchmark
 
-    run_benchmark(a.out, a.model, a.train_files, a.proc_files, tuple(a.seeds), a.train_seed, a.corpus_dir)
+    run_benchmark(a.out, a.model, a.train_files, a.proc_files, tuple(a.seeds), a.train_seed, a.real_dir,
+                  a.valid_dir)
 
 
 def _start(a, root: Path, pid_source=lambda: None):
@@ -188,9 +189,11 @@ def main(argv=None):
     p.add_argument("--model", default="models/vigie_rf.joblib")
     p.add_argument("--train-files", type=int, default=300)
     p.add_argument("--proc-files", type=int, default=120)
-    p.add_argument("--seeds", type=int, nargs="+", default=[21, 22, 23])
+    p.add_argument("--seeds", type=int, nargs="+", default=[41, 42, 43])
     p.add_argument("--train-seed", type=int, default=2)
-    p.add_argument("--corpus-dir", default=None, help="corpus réel à utiliser pour l'entraînement")
+    p.add_argument("--real-dir", default=None,
+                   help="vrais fichiers ajoutés à l'entraînement")
+    p.add_argument("--valid-dir", default=None, help="autres vrais fichiers, pour la validation seulement")
     p.set_defaults(fn=_cmd_bench)
 
     for name, fn, hlp in (("watch", _cmd_watch, "surveiller un dossier en temps réel"),

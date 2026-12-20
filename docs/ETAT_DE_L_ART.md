@@ -22,11 +22,11 @@ ne chiffrent qu'une partie de chaque fichier ; LockBit 2.0 se limite aux 4 premi
 plus vite, mais aussi de garder une **entropie globale** basse. SentinelLabs (A. Milenkoski et
 J. Walter, 2022) a documenté cette tendance.
 
-**Vigie** mesure l'entropie et le χ² **bloc par bloc** sur 16 blocs de 4 Kio répartis dans le
+**Vigie** mesure l'entropie et le χ² **bloc par bloc** sur 32 blocs de 4 Kio répartis dans le
 fichier. Un chiffrement partiel produit un profil bimodal : quelques blocs indiscernables de
 l'aléatoire au milieu de blocs structurés. Vigie le détecte même si la moyenne reste basse.
-*Mesuré par fichier :* l'entropie globale détecte 76 % des modes `header` et `intermittent` et 68 %
-de `skip-header`. Vigie atteint respectivement 98 %, 98 % et 92 % (pré-image connue).
+*Mesuré sur 989 vrais fichiers :* l'entropie globale détecte 44 % du mode `header`, 47 % du mode
+`intermittent` et 41 % de `skip-header`. Vigie atteint 99,9 %, 100 % et 98,1 % (pré-image connue).
 
 ### L2 — La compression légitime ressemble au chiffrement (faux positifs)
 ZIP, DOCX, JPEG, PNG, PDF et gzip ont tous une entropie proche de 8 bits/octet. Un seuil
@@ -42,9 +42,10 @@ L'éditeur doit alors relever ses seuils, et il détecte plus tard.
    `%%EOF` du PDF), **sommes de contrôle internes valides** (CRC des entrées ZIP, des chunks PNG,
    du flux gzip/xz/bzip2). Chiffrer des octets au milieu du fichier casse ces sommes de contrôle.
 
-*Contournement connu :* un CRC n'est pas une signature. Un attaquant averti peut le recalculer,
-ou placer le chiffré dans un ZIP valide. Vigie ne détecte pas ce cas par le contenu (voir les
-limites du README).
+*Chiffré caché dans une archive valide :* Vigie décompresse le début des fichiers contenus dans un
+ZIP, gzip, bzip2 ou xz, et signale ceux qui sont aléatoires et sans format connu. Il signale aussi un document
+remplacé par une archive à mot de passe. *Contournement restant :* un CRC n'est pas une signature,
+un attaquant averti peut le recalculer dans un PNG ; 7z et RAR ne sont pas inspectés.
 
 *Observation honnête :* lors d'un essai sur 60 fichiers, les PNG avaient **75 % de blocs statistiquement uniformes**.
 Le χ² seul ne suffit donc pas pour ce format, et c'est la validation des CRC qui tranche.
@@ -52,13 +53,15 @@ Le χ² seul ne suffit donc pas pour ce format, et c'est la validation des CRC q
 ### L3 — L'attaquant épargne l'en-tête pour tromper la vérification de type
 CryptoDrop et les filtres « par type de fichier » regardent l'octet magique. Un attaquant qui
 chiffre en sautant les 4 premiers Kio conserve cet en-tête, et le fichier garde son type apparent.
-Notre détecteur de référence B2 (entropie + type) détecte **9,5 %** de ce mode.
+Notre détecteur de référence B2 (entropie + type) détecte **5,2 %** de ce mode sur de vrais fichiers.
 
 **Vigie** vérifie en plus :
 - la **cohérence interne** (CRC, trailer) ;
-- la **connaissance du format** : un JPEG, un texte, un BMP ou une base SQLite ne contiennent
-  jamais de bloc statistiquement uniforme. Un seul bloc aléatoire au milieu d'un JPEG suffit à
-  trahir un chiffrement partiel, même avec un en-tête et une fin intacts.
+- la **connaissance du format** : un texte, un BMP ou une base SQLite ne contiennent
+  jamais de bloc statistiquement uniforme. Un seul suffit à trahir un chiffrement partiel ;
+- les **renvois internes** : table des objets et flux d'un PDF, table d'allocation d'un document
+  Office 97-2003, chaîne de blocs d'un GIF, règle d'encodage des données d'un JPEG (l'octet FF n'y
+  est suivi que de certaines valeurs). Ces contrôles ne dépendent d'aucune statistique.
 
 ### L4 — L'encodage Base64 du chiffré abaisse l'entropie à ~6 bits/octet
 Encoder le chiffré en Base64 ramène l'entropie à log2(64) = 6, sous tous les seuils classiques.
@@ -96,7 +99,16 @@ attaquant qui les reconnaît ou qui parcourt les fichiers au hasard réduit leur
 détection. Le banc d'essai mesure séparément « pièges seuls », « contenu seul » et « les deux »
 face à un attaquant en ordre aléatoire.
 
-### L8 — Pas d'évaluation reproductible et comparable
+### L8 — Les outils s'adressent aux experts
+Une alerte de SIEM ou un terme comme « chiffrement de masse » n'aide pas un particulier. L'accès
+contrôlé aux dossiers de Windows bloque des programmes légitimes sans expliquer quoi faire ensuite.
+
+**Vigie** propose une fenêtre en langage courant : un état en une phrase, des consignes ordonnées
+en cas d'attaque (reprises de l'ANSSI et de Cybermalveillance.gouv.fr), un bouton d'arrêt, et la
+récupération des fichiers. ShieldFS avait montré l'intérêt des copies automatiques, mais avec un
+pilote noyau ; Vigie le fait sans droits administrateur, au prix d'une protection plus faible des copies.
+
+### L9 — Pas d'évaluation reproductible et comparable
 Les publications et les éditeurs donnent rarement les fichiers perdus par mode de chiffrement,
 le taux de faux positifs sur des charges de travail difficiles, ni la capacité de généralisation
 à un mode inconnu.
@@ -105,6 +117,7 @@ le taux de faux positifs sur des charges de travail difficiles, ni la capacité 
 - des références B1/B2 sur les mêmes données ;
 - deux réglages (pré-image connue ou inconnue) ;
 - un test **leave-one-attack-out** (un mode d'attaque absent de l'entraînement) ;
+- une validation sur **989 vrais fichiers publics** (Govdocs1), jamais utilisés pour le réglage ;
 - 10 charges légitimes « qui ressemblent à un ransomware » (rotation gzip, archivage xz, export
   photo, ré-enregistrement bureautique…) ;
 - des extensions neutralisées entre fichiers bénins et attaqués, pour que le modèle ne puisse pas
@@ -119,12 +132,15 @@ Voir la section « Limites » du [README](../README.md) et le [modèle de menace
 ## Références
 
 - N. Scaife, H. Carter, P. Traynor, K. Butler — [*CryptoLock (and Drop It): Stopping Ransomware Attacks on User Data*](https://ieeexplore.ieee.org/document/7536529), IEEE ICDCS 2016.
-- A. Continella et al. — *ShieldFS: A Self-healing, Ransomware-aware Filesystem*, ACSAC 2016.
-- A. Kharraz et al. — *UNVEIL: A Large-Scale, Automated Approach to Detecting Ransomware*, USENIX Security 2016.
-- A. Kharraz, E. Kirda — *Redemption: Real-Time Protection Against Ransomware at End-Hosts*, RAID 2017.
-- S. Mehnaz, A. Mudgerikar, E. Bertino — *RWGuard: A Real-Time Detection System Against Cryptographic Ransomware*, RAID 2018.
+- A. Continella et al. — [*ShieldFS: A Self-healing, Ransomware-aware Filesystem*](https://doi.org/10.1145/2991079.2991110), ACSAC 2016.
+- A. Kharraz et al. — *UNVEIL: A Large-Scale, Automated Approach to Detecting Ransomware*, USENIX Security 2016, p. 757-772.
+- A. Kharraz, E. Kirda — [*Redemption: Real-Time Protection Against Ransomware at End-Hosts*](https://doi.org/10.1007/978-3-319-66332-6_5), RAID 2017.
+- S. Mehnaz, A. Mudgerikar, E. Bertino — [*RWGuard: A Real-Time Detection System Against Cryptographic Ransomware*](https://doi.org/10.1007/978-3-030-00470-5_6), RAID 2018.
 - F. Casino, K.-K. R. Choo, C. Patsakis — [*HEDGE: Efficient Traffic Classification of Encrypted and Compressed Packets*](https://arxiv.org/abs/1905.11873), IEEE Transactions on Information Forensics and Security, 2019.
 - A. Milenkoski, J. Walter — [*Crimeware Trends: Ransomware Developers Turn to Intermittent Encryption to Evade Detection*](https://www.sentinelone.com/labs/crimeware-trends-ransomware-developers-turn-to-intermittent-encryption-to-evade-detection/), SentinelLabs, 2022.
 - Splunk — [*Truth in Malvertising?*](https://www.splunk.com/en_us/blog/security/truth-in-malvertising.html) (mesures de vitesse, LockBit 2.0 et ses 4 premiers Kio).
+- S. Garfinkel et al. — corpus public [Govdocs1](https://digitalcorpora.org/corpora/file-corpora/files/), Digital Corpora (vrais fichiers utilisés pour la validation).
+- ANSSI — [infographie rançongiciel](https://cyber.gouv.fr/sites/default/files/document/rancongiciel_infographie_anssi.pdf) : ne pas éteindre, mettre en veille prolongée si possible.
+- Cybermalveillance.gouv.fr — [mémo rançongiciels](https://www.cybermalveillance.gouv.fr/medias/2025/06/210630_Memo_Rancongiciels_SCREEN.pdf) : se déconnecter, ne pas payer, se faire aider.
 - MITRE ATT&CK — T1486 *Data Encrypted for Impact*, T1490 *Inhibit System Recovery*.
 - Microsoft — [documentation Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon) (événements 11, 23, 26) et du fournisseur ETW Microsoft-Windows-Kernel-File.

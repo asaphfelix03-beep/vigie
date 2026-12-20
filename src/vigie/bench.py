@@ -21,6 +21,7 @@ B. **Par processus** — scénarios complets dans des bacs à sable vierges
 from __future__ import annotations
 
 import gzip
+import hashlib
 import io
 import json
 import lzma
@@ -41,10 +42,10 @@ import numpy as np
 
 from .corpus import generate_corpus
 from .engine import DetectionEngine, EngineConfig
-from .features import HIGH_ENTROPY_FORMATS, ContentProfile, analyze, feature_vector, shannon_entropy
-from .model import FileClassifier, Verdict, always_random, heuristic_verdict, train_model
+from .features import FEATURE_NAMES, HIGH_ENTROPY_FORMATS, ContentProfile, analyze, feature_vector, shannon_entropy
+from .model import ML_THRESHOLD, FileClassifier, Verdict, heuristic_verdict, train_model
 from .sandbox import INTERNAL_FILES, init_sandbox
-from .simulator import MODES, VirtualClock, SafeRansomwareSimulator, _apply, _regions
+from .simulator import MODES, VirtualClock, SafeRansomwareSimulator, _apply, _regions, _wrap
 from .workloads import WORKLOADS, run_workload
 
 ENTROPY_THRESHOLD = 7.5
@@ -67,29 +68,23 @@ class Sample:
     baseline: ContentProfile
 
 
-def _encrypt_bytes(data: bytes, mode: str, key: bytes) -> tuple[bytes, bool]:
+def _encrypt_bytes(data: bytes, mode: str, key: bytes, name: str = "f") -> tuple[bytes, bool]:
     buf = bytearray(data)
     regions = [(a, b) for a, b in _regions(mode, len(buf)) if b > a]
     nonce = os.urandom(16)
     _apply(buf, key, nonce, regions)
-    out = bytes(buf)
-    if mode == "base64":
-        import base64
-
-        out = base64.encodebytes(out)
-    return out, bool(regions)
+    return _wrap(mode, bytes(buf), name), bool(regions)
 
 
 def _benign_variants(path: Path, data: bytes, rng: random.Random) -> list[tuple[str, str, bytes]]:
     """(type, nom_de_fichier, contenu)"""
     name, ext = path.name, path.suffix.lower()
     out = []
+    out.append(("benin:intact", name, data))
     if ext in (".txt", ".md", ".csv", ".log", ".json", ".html"):
         out.append(("benin:edition", name, data + b"\nmodification utilisateur\n"))
     elif ext == ".dat":
         out.append(("benin:cache-binaire", name, zlib.compress(zlib.decompress(data)[::-1])))
-    else:
-        out.append(("benin:copie", name, data))
     out.append(("benin:gzip", name + ".gz", gzip.compress(data)))
     out.append(("benin:xz", name + ".xz", lzma.compress(data)))
     zbuf = io.BytesIO()
@@ -100,8 +95,11 @@ def _benign_variants(path: Path, data: bytes, rng: random.Random) -> list[tuple[
         from PIL import Image
 
         b = io.BytesIO()
-        Image.open(io.BytesIO(data)).convert("RGB").save(b, "JPEG", quality=rng.choice([70, 80, 90]))
-        out.append(("benin:reencodage-jpeg", path.stem + ".jpg", b.getvalue()))
+        try:
+            Image.open(io.BytesIO(data)).convert("RGB").save(b, "JPEG", quality=rng.choice([70, 80, 90]))
+            out.append(("benin:reencodage-jpeg", path.stem + ".jpg", b.getvalue()))
+        except (OSError, ValueError, SyntaxError):
+            pass  # image réelle abîmée : pas de variante ré-encodée
     if ext in (".docx", ".xlsx", ".pptx"):
         src = zipfile.ZipFile(io.BytesIO(data))
         b = io.BytesIO()
@@ -112,13 +110,13 @@ def _benign_variants(path: Path, data: bytes, rng: random.Random) -> list[tuple[
     return out
 
 
-def build_file_dataset(corpus: Path, seed: int = 0, log=print) -> tuple[list[Sample], int]:
+def build_file_dataset(corpus: Path, seed: int = 0, log=print, keep=lambda p: True) -> tuple[list[Sample], int]:
     rng = random.Random(seed)
     key = os.urandom(32)
     samples: list[Sample] = []
     skipped = 0
     work = Path(tempfile.mkdtemp(prefix="vigie_ds_"))
-    originals = [p for p in corpus.rglob("*") if p.is_file() and p.name not in INTERNAL_FILES]
+    originals = [p for p in corpus.rglob("*") if p.is_file() and p.name not in INTERNAL_FILES and keep(p)]
     for i, src in enumerate(originals):
         data = src.read_bytes()
         base = analyze(str(src))
@@ -126,7 +124,7 @@ def build_file_dataset(corpus: Path, seed: int = 0, log=print) -> tuple[list[Sam
             continue
         variants = _benign_variants(src, data, rng)
         for mode in MODES:
-            enc, touched = _encrypt_bytes(data, mode, key)
+            enc, touched = _encrypt_bytes(data, mode, key, src.name)
             if not touched:
                 skipped += 1  # fichier trop petit : ce mode n'en chiffre aucun octet
                 continue
@@ -195,9 +193,9 @@ def evaluate_file_level(samples: list[Sample], seed: int = 0) -> tuple[dict, obj
         return (c.predict_proba((Xw if with_b else Xo)[idx])[:, 1] >= 0.5).astype(int)
 
     def hybrid(c, idx, with_b):  # même logique que FileClassifier.verdict, vectorisée
-        veto = np.array([with_b and not samples[i].profile.magic_known
-                         and always_random(samples[i].profile, samples[i].baseline) for i in idx])
-        return np.where(veto, rules(idx, with_b), np.maximum(rules(idx, with_b), ml(c, idx, with_b)))
+        if with_b:
+            return rules(idx, True)
+        return np.maximum(rules(idx, False), (c.predict_proba(Xo[idx])[:, 1] >= ML_THRESHOLD).astype(int))
 
     clf = fit(tr)
     res: dict = {"n_echantillons": len(samples), "n_test": int(len(te)), "reglages": {}}
@@ -228,6 +226,54 @@ def evaluate_file_level(samples: list[Sample], seed: int = 0) -> tuple[dict, obj
         loao[mode]["TFP Vigie, avec pré-image"] = float(hybrid(c, m_ben, True).mean())
     res["generalisation_mode_inedit"] = loao
     return res, clf
+
+
+# ---------------------------------------------------------------------------
+# Vrais fichiers
+# ---------------------------------------------------------------------------
+REAL_FEATURES = Path(__file__).resolve().parents[2] / "models" / "real_features.npz"
+REAL_LOTS = 8  # découpage pour le calcul en parallèle
+
+
+def _lot(p: Path) -> int:
+    return int(hashlib.md5(p.name.encode()).hexdigest(), 16) % REAL_LOTS
+
+
+def _real_lot(args: tuple[str, int]) -> list[Sample]:
+    root, k = args
+    return build_file_dataset(Path(root), seed=k, log=None, keep=lambda p: _lot(p) == k)[0]
+
+
+def build_real_dataset(root: Path, log=print) -> list[Sample]:
+    log(f"      corpus réel {root} : déclinaison en variantes (plusieurs minutes)")
+    with ProcessPoolExecutor(max_workers=4) as ex:
+        lots = list(ex.map(_real_lot, [(str(root), k) for k in range(REAL_LOTS)]))
+    return [s for lot in lots for s in lot]
+
+
+def _matrix(samples: list[Sample]) -> tuple[np.ndarray, np.ndarray]:
+    return (np.array([s.x_with for s in samples] + [s.x_without for s in samples]),
+            np.array([s.label for s in samples] * 2))
+
+
+def evaluate_real(samples: list[Sample], clf: FileClassifier) -> dict:
+    """Détecteurs comparés sur des vrais fichiers jamais utilisés pour le réglage."""
+    y = np.array([s.label for s in samples])
+    kinds = np.array([s.kind for s in samples])
+    res: dict = {"n_fichiers": len({s.group for s in samples}), "n_echantillons": len(samples), "reglages": {}}
+    clf.model.n_jobs = -1
+    ml = clf.model.predict_proba(np.array([s.x_without for s in samples]))[:, 1] >= ML_THRESHOLD
+    for setting, wb in (("connue", True), ("inconnue", False)):
+        rules = np.array([int(heuristic_verdict(s.profile, s.baseline if wb else None).suspicious) for s in samples])
+        preds = {"B1 entropie globale": np.array([_b1(s) for s in samples]),
+                 "B2 entropie + type": np.array([_b2(s) for s in samples]),
+                 "Règles seules": rules,
+                 "**Vigie**": rules if wb else np.maximum(rules, ml.astype(int))}  # = FileClassifier.verdict
+        res["reglages"][setting] = {
+            "global": {k: _rates(y, p) for k, p in preds.items()},
+            "par_type": {k: {"n": int((kinds == k).sum()), **{n: float(p[kinds == k].mean()) for n, p in preds.items()}}
+                         for k in sorted(set(kinds))}}
+    return res
 
 
 # ---------------------------------------------------------------------------
@@ -384,28 +430,37 @@ def _summ(runs: list[dict]) -> str:
     return f"{sum(r['detecte'] for r in runs)}/{len(runs)} · méd. {statistics.median(lost):g} · max {max(lost)}"
 
 
-def render_markdown(meta: dict, file_res: dict, proc_res: dict) -> str:
+def _tables(block: dict) -> list[str]:
+    L = ["| Détecteur | Précision | Rappel | F1 | Taux de faux positifs |", "|---|---|---|---|---|"]
+    for k, r in block["global"].items():
+        L.append(f"| {k} | {_pct(r['precision'])} | {_pct(r['rappel'])} | {_pct(r['f1'])} | {_pct(r['tfp'])} |")
+    names = list(block["global"])
+    L.append("\n**Taux de signalement par type de variante** (attaque : plus haut = mieux ; bénin : plus bas = mieux)\n")
+    L.append("| Variante | n | " + " | ".join(names) + " |")
+    L.append("|---|---|" + "---|" * len(names))
+    for kind, r in block["par_type"].items():
+        L.append(f"| {kind} | {r['n']} | " + " | ".join(_pct(r[n]) for n in names) + " |")
+    return L + [""]
+
+
+def render_markdown(meta: dict, file_res: dict, proc_res: dict, real_res: Optional[dict] = None) -> str:
     L = [f"# Résultats du banc d'essai Vigie\n",
          f"_Généré le {meta['date']} — corpus d'entraînement graine {meta['train_seed']} "
          f"({meta['train_files']} fichiers), scénarios graines {meta['proc_seeds']} "
          f"({meta['proc_files']} fichiers chacun). Reproduire : `{meta['cmd']}`_\n"]
-    L.append("## A. Classification par fichier (jeu de test, fichiers jamais vus)\n")
+    if real_res:
+        L.append("## Vrais fichiers (corpus public Govdocs1, fichiers jamais utilisés pour le réglage)\n")
+        L.append(f"{real_res['n_fichiers']} fichiers réels, {real_res['n_echantillons']} variantes. Reproduire : "
+                 "`vigie bench --real-dir <thread0> --valid-dir <thread1>` (archives `thread0.zip` et `thread1.zip` "
+                 "de Govdocs1, décompressées, fichiers de 15 Mo au plus).\n")
+        for setting, block in real_res["reglages"].items():
+            L += [f"### Pré-image {setting}\n", *_tables(block)]
+    L.append("## A. Classification par fichier, corpus synthétique (fichiers jamais vus)\n")
     L.append(f"{file_res['n_echantillons']} échantillons, dont {file_res['n_test']} en test "
              f"(séparation par fichier d'origine). {meta['skipped']} variantes écartées : fichiers trop petits "
              f"pour que le mode concerné en chiffre un octet.\n")
     for setting, block in file_res["reglages"].items():
-        L.append(f"### Pré-image {setting.split()[-1]}\n")
-        L.append("| Détecteur | Précision | Rappel | F1 | Taux de faux positifs |")
-        L.append("|---|---|---|---|---|")
-        for k, r in block["global"].items():
-            L.append(f"| {k} | {_pct(r['precision'])} | {_pct(r['rappel'])} | {_pct(r['f1'])} | {_pct(r['tfp'])} |")
-        names = list(block["global"])
-        L.append("\n**Taux de signalement par type de variante** (attaque : plus haut = mieux ; bénin : plus bas = mieux)\n")
-        L.append("| Variante | n | " + " | ".join(names) + " |")
-        L.append("|---|---|" + "---|" * len(names))
-        for kind, r in block["par_type"].items():
-            L.append(f"| {kind} | {r['n']} | " + " | ".join(_pct(r[n]) for n in names) + " |")
-        L.append("")
+        L += [f"### Pré-image {setting.split()[-1]}\n", *_tables(block)]
     L.append("### Généralisation : mode d'attaque absent de l'entraînement\n")
     gen = file_res["generalisation_mode_inedit"]
     cols = list(next(iter(gen.values())))
@@ -450,19 +505,16 @@ def render_markdown(meta: dict, file_res: dict, proc_res: dict) -> str:
 
 
 def run_benchmark(out_dir: str | Path = "results", model_out: str | Path = "models/vigie_rf.joblib",
-                  train_files: int = 300, proc_files: int = 120, proc_seeds=(21, 22, 23),
-                  train_seed: int = 2, corpus_dir: Optional[str] = None, log=print) -> dict:
+                  train_files: int = 300, proc_files: int = 120, proc_seeds=(41, 42, 43),
+                  train_seed: int = 2, real_dir: Optional[str] = None, valid_dir: Optional[str] = None,
+                  log=print) -> dict:
     out_dir, model_out = Path(out_dir), Path(model_out)
     out_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.time()
     tmp = Path(tempfile.mkdtemp(prefix="vigie_train_"))
     try:
-        if corpus_dir:
-            corpus = tmp / "corpus"
-            shutil.copytree(corpus_dir, corpus)
-        else:
-            log(f"[1/4] Corpus d'entraînement ({train_files} fichiers, graine {train_seed})")
-            corpus = generate_corpus(tmp / "corpus", train_files, seed=train_seed)
+        log(f"[1/4] Corpus d'entraînement ({train_files} fichiers, graine {train_seed})")
+        corpus = generate_corpus(tmp / "corpus", train_files, seed=train_seed)
         log("[2/4] Déclinaison en variantes bénignes et chiffrées")
         samples, skipped = build_file_dataset(corpus, seed=train_seed, log=log)
     finally:
@@ -470,10 +522,22 @@ def run_benchmark(out_dir: str | Path = "results", model_out: str | Path = "mode
 
     log(f"[3/4] Évaluation par fichier ({len(samples)} échantillons)")
     file_res, _ = evaluate_file_level(samples, seed=train_seed)
-    X = np.array([s.x_with for s in samples] + [s.x_without for s in samples])
-    y = np.array([s.label for s in samples] * 2)
+    X, y = _matrix(samples)
+    if real_dir:
+        rx, ry = _matrix(build_real_dataset(Path(real_dir), log))
+        np.savez_compressed(REAL_FEATURES, X=rx.astype(np.float32), y=ry.astype(np.int8), names=np.array(FEATURE_NAMES))
+    if REAL_FEATURES.exists():  # mesures numériques seulement : les fichiers réels ne sont pas redistribués
+        with np.load(REAL_FEATURES) as z:
+            if list(z["names"]) != FEATURE_NAMES:
+                raise RuntimeError("real_features.npz périmé : relancer « vigie bench --real-dir »")
+            X, y = np.vstack([X, z["X"]]), np.concatenate([y, z["y"]])
     train_model(X, y, model_out, seed=train_seed,
                 extra_meta={"train_seed": train_seed, "train_files": train_files, "created": time.time()})
+    real_json = out_dir / "reel.json"
+    if valid_dir:
+        real_res = evaluate_real(build_real_dataset(Path(valid_dir), log), FileClassifier(model_out))
+        real_json.write_text(json.dumps(real_res, indent=1, ensure_ascii=False), encoding="utf-8")
+    real_res = json.loads(real_json.read_text(encoding="utf-8")) if real_json.exists() else None
     log(f"      modèle final enregistré : {model_out}")
 
     log(f"[4/4] Scénarios par processus (graines {list(proc_seeds)})")
@@ -494,8 +558,8 @@ def run_benchmark(out_dir: str | Path = "results", model_out: str | Path = "mode
     meta = {"date": time.strftime("%Y-%m-%d %H:%M"), "train_seed": train_seed, "train_files": train_files,
             "proc_seeds": list(proc_seeds), "proc_files": proc_files, "skipped": skipped, "perf": perf,
             "duree_s": round(time.time() - t_start, 1), "cmd": "vigie bench"}  # valeurs par défaut
-    result = {"meta": meta, "par_fichier": file_res, "par_processus": proc_res}
+    result = {"meta": meta, "par_fichier": file_res, "par_processus": proc_res, "reel": real_res}
     (out_dir / "benchmark.json").write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
-    (out_dir / "BENCHMARK.md").write_text(render_markdown(meta, file_res, proc_res), encoding="utf-8")
+    (out_dir / "BENCHMARK.md").write_text(render_markdown(meta, file_res, proc_res, real_res), encoding="utf-8")
     log(f"Terminé en {meta['duree_s']} s -> {out_dir / 'BENCHMARK.md'}")
     return result

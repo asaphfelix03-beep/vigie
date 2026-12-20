@@ -64,6 +64,48 @@ def test_corrupted_zip_fails_deep_validation(tmp_path: Path):
     assert analyze(str(tmp_path / "c.zip")).deep_valid == 0.0
 
 
+@pytest.mark.parametrize("ext", ["pdf", "jpg", "png"])
+def test_partial_encryption_behind_intact_header_is_seen(sandbox: Path, ext: str):
+    """En-tête et fin intacts : seule la structure interne trahit le chiffrement."""
+    f = max(sandbox.rglob(f"*.{ext}"), key=lambda p: p.stat().st_size)
+    assert not heuristic_verdict(analyze(str(f))).suspicious
+    data = bytearray(f.read_bytes())
+    for i in range(4096, len(data) - 4096, 16384):
+        data[i : i + 4096] = os.urandom(4096)
+    f.write_bytes(bytes(data))
+    assert heuristic_verdict(analyze(str(f))).suspicious
+
+
+@pytest.mark.parametrize("name,body", [
+    ("vieux.xls", b"\x09\x04\x06\x00" + bytes(range(64)) * 100),
+    ("prefixe.pdf", b"\x00" * 128 + b"%PDF-1.4\n" + b"texte " * 900 + b"\n%%EOF"),
+    ("export.txt", b"colonne;valeur\n" * 400 + b"\x00" * 8000 + b"suite du texte\n" * 400),
+])
+def test_unusual_but_healthy_real_files(tmp_path: Path, name: str, body: bytes):
+    """Régressions trouvées sur de vrais fichiers intacts."""
+    (tmp_path / name).write_bytes(body)
+    assert not heuristic_verdict(analyze(str(tmp_path / name))).suspicious
+
+
+def test_ciphertext_hidden_in_valid_zip(tmp_path: Path):
+    for name, body, bad in (("a.zip", os.urandom(50000), True), ("b.zip", b"bonjour le monde " * 3000, False)):
+        with zipfile.ZipFile(tmp_path / name, "w") as z:
+            z.writestr("rapport.docx", body)
+        assert heuristic_verdict(analyze(str(tmp_path / name))).suspicious is bad
+
+
+def test_compressed_resources_in_old_office_file_are_legitimate():
+    """Régression : 13 % de vrais fichiers intacts étaient accusés (images dans PowerPoint...)."""
+    from vigie.features import ContentProfile
+
+    p = ContentProfile("a.ppt", 10**6, "ppt", "ole", "ole", 7.5, 5.0, 5.0, block_uniform=[True] * 8 + [False] * 24,
+                       structure_ok=1.0, deep_valid=1.0)
+    assert not heuristic_verdict(p).suspicious
+    before = ContentProfile("a.ppt", 10**6, "ppt", "ole", "ole", 5.0, 5.0, 5.0, block_uniform=[False] * 32,
+                            structure_ok=1.0, deep_valid=1.0)
+    assert heuristic_verdict(p, before).suspicious
+
+
 def test_feature_vector_length(sandbox: Path):
     f = next(p for p in sandbox.rglob("*.docx"))
     p = analyze(str(f))

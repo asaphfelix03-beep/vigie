@@ -1,0 +1,266 @@
+{
+ "n_fichiers": 989,
+ "n_echantillons": 10236,
+ "reglages": {
+  "connue": {
+   "global": {
+    "B1 entropie globale": {
+     "precision": 0.490172361657091,
+     "rappel": 0.5536202185792349,
+     "f1": 0.5199679230152365,
+     "tfp": 0.7698630136986301,
+     "tp": 3242,
+     "fp": 3372,
+     "fn": 2614,
+     "tn": 1008
+    },
+    "B2 entropie + type": {
+     "precision": 0.9787341772151898,
+     "rappel": 0.33008879781420764,
+     "f1": 0.49367896820329465,
+     "tfp": 0.009589041095890411,
+     "tp": 1933,
+     "fp": 42,
+     "fn": 3923,
+     "tn": 4338
+    },
+    "Règles seules": {
+     "precision": 0.9996565934065934,
+     "rappel": 0.9941939890710383,
+     "f1": 0.9969178082191781,
+     "tfp": 0.00045662100456621003,
+     "tp": 5822,
+     "fp": 2,
+     "fn": 34,
+     "tn": 4378
+    },
+    "**Vigie**": {
+     "precision": 0.9996565934065934,
+     "rappel": 0.9941939890710383,
+     "f1": 0.9969178082191781,
+     "tfp": 0.00045662100456621003,
+     "tp": 5822,
+     "fp": 2,
+     "fn": 34,
+     "tn": 4378
+    }
+   },
+   "par_type": {
+    "attaque:archive": {
+     "n": 989,
+     "B1 entropie globale": 0.9959555106167847,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.9848331648129424,
+     "**Vigie**": 0.9848331648129424
+    },
+    "attaque:base64": {
+     "n": 989,
+     "B1 entropie globale": 0.0,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.9989888776541962,
+     "**Vigie**": 0.9989888776541962
+    },
+    "attaque:full": {
+     "n": 989,
+     "B1 entropie globale": 0.9959555106167847,
+     "B2 entropie + type": 0.9959555106167847,
+     "Règles seules": 1.0,
+     "**Vigie**": 1.0
+    },
+    "attaque:header": {
+     "n": 989,
+     "B1 entropie globale": 0.4398382204246714,
+     "B2 entropie + type": 0.4398382204246714,
+     "Règles seules": 0.9989888776541962,
+     "**Vigie**": 0.9989888776541962
+    },
+    "attaque:intermittent": {
+     "n": 989,
+     "B1 entropie globale": 0.4711830131445905,
+     "B2 entropie + type": 0.4711830131445905,
+     "Règles seules": 1.0,
+     "**Vigie**": 1.0
+    },
+    "attaque:skip-header": {
+     "n": 911,
+     "B1 entropie globale": 0.407244785949506,
+     "B2 entropie + type": 0.05159165751920966,
+     "Règles seules": 0.9813391877058177,
+     "**Vigie**": 0.9813391877058177
+    },
+    "benin:edition": {
+     "n": 327,
+     "B1 entropie globale": 0.0,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    },
+    "benin:gzip": {
+     "n": 989,
+     "B1 entropie globale": 0.9878665318503539,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    },
+    "benin:intact": {
+     "n": 989,
+     "B1 entropie globale": 0.35591506572295245,
+     "B2 entropie + type": 0.042467138523761376,
+     "Règles seules": 0.0020222446916076846,
+     "**Vigie**": 0.0020222446916076846
+    },
+    "benin:reencodage-jpeg": {
+     "n": 97,
+     "B1 entropie globale": 1.0,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    },
+    "benin:xz": {
+     "n": 989,
+     "B1 entropie globale": 0.9868554095045501,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    },
+    "benin:zip": {
+     "n": 989,
+     "B1 entropie globale": 0.980788675429727,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    }
+   }
+  },
+  "inconnue": {
+   "global": {
+    "B1 entropie globale": {
+     "precision": 0.490172361657091,
+     "rappel": 0.5536202185792349,
+     "f1": 0.5199679230152365,
+     "tfp": 0.7698630136986301,
+     "tp": 3242,
+     "fp": 3372,
+     "fn": 2614,
+     "tn": 1008
+    },
+    "B2 entropie + type": {
+     "precision": 0.9787341772151898,
+     "rappel": 0.33008879781420764,
+     "f1": 0.49367896820329465,
+     "tfp": 0.009589041095890411,
+     "tp": 1933,
+     "fp": 42,
+     "fn": 3923,
+     "tn": 4338
+    },
+    "Règles seules": {
+     "precision": 0.9996431120628123,
+     "rappel": 0.9566256830601093,
+     "f1": 0.9776614310645725,
+     "tfp": 0.00045662100456621003,
+     "tp": 5602,
+     "fp": 2,
+     "fn": 254,
+     "tn": 4378
+    },
+    "**Vigie**": {
+     "precision": 0.9996530789245447,
+     "rappel": 0.9841188524590164,
+     "f1": 0.9918251441356166,
+     "tfp": 0.00045662100456621003,
+     "tp": 5763,
+     "fp": 2,
+     "fn": 93,
+     "tn": 4378
+    }
+   },
+   "par_type": {
+    "attaque:archive": {
+     "n": 989,
+     "B1 entropie globale": 0.9959555106167847,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.9848331648129424,
+     "**Vigie**": 0.9848331648129424
+    },
+    "attaque:base64": {
+     "n": 989,
+     "B1 entropie globale": 0.0,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.9524772497472194,
+     "**Vigie**": 0.9989888776541962
+    },
+    "attaque:full": {
+     "n": 989,
+     "B1 entropie globale": 0.9959555106167847,
+     "B2 entropie + type": 0.9959555106167847,
+     "Règles seules": 0.9959555106167847,
+     "**Vigie**": 1.0
+    },
+    "attaque:header": {
+     "n": 989,
+     "B1 entropie globale": 0.4398382204246714,
+     "B2 entropie + type": 0.4398382204246714,
+     "Règles seules": 0.942366026289181,
+     "**Vigie**": 0.9959555106167847
+    },
+    "attaque:intermittent": {
+     "n": 989,
+     "B1 entropie globale": 0.4711830131445905,
+     "B2 entropie + type": 0.4711830131445905,
+     "Règles seules": 0.9929221435793731,
+     "**Vigie**": 0.9949443882709808
+    },
+    "attaque:skip-header": {
+     "n": 911,
+     "B1 entropie globale": 0.407244785949506,
+     "B2 entropie + type": 0.05159165751920966,
+     "Règles seules": 0.8638858397365532,
+     "**Vigie**": 0.9253567508232712
+    },
+    "benin:edition": {
+     "n": 327,
+     "B1 entropie globale": 0.0,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    },
+    "benin:gzip": {
+     "n": 989,
+     "B1 entropie globale": 0.9878665318503539,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    },
+    "benin:intact": {
+     "n": 989,
+     "B1 entropie globale": 0.35591506572295245,
+     "B2 entropie + type": 0.042467138523761376,
+     "Règles seules": 0.0020222446916076846,
+     "**Vigie**": 0.0020222446916076846
+    },
+    "benin:reencodage-jpeg": {
+     "n": 97,
+     "B1 entropie globale": 1.0,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    },
+    "benin:xz": {
+     "n": 989,
+     "B1 entropie globale": 0.9868554095045501,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    },
+    "benin:zip": {
+     "n": 989,
+     "B1 entropie globale": 0.980788675429727,
+     "B2 entropie + type": 0.0,
+     "Règles seules": 0.0,
+     "**Vigie**": 0.0
+    }
+   }
+  }
+ }
+}

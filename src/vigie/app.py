@@ -1,0 +1,408 @@
+"""Application Vigie pour le grand public : une fenêtre, aucun terme technique, aucun droit spécial."""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import json
+import os
+import queue
+import sys
+import threading
+import time
+import tkinter as tk
+import zlib
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+from . import guard as g
+from .features import analyze
+from .model import FileClassifier
+
+BG, CARD, INK, MUTED = "#F4F5F7", "#FFFFFF", "#1B1F24", "#59636E"
+GREEN, RED, AMBER, BLUE = "#1A7F37", "#B42318", "#9A6700", "#0B5CAD"
+FONT = "Segoe UI"
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+ADVICE = (
+    "1. Photographiez cet écran avec votre téléphone.\n"
+    "2. Arrêtez l'ordinateur avec le bouton rouge : l'attaque s'arrête aussi.\n"
+    "3. Débranchez le câble Internet, les disques et les clés USB.\n"
+    "4. Avant de le rallumer, faites-vous aider : www.cybermalveillance.gouv.fr\n"
+    "5. Ne payez pas la rançon : rien ne garantit de retrouver vos fichiers."
+)
+
+
+def size_text(n: int) -> str:
+    for unit in ("octets", "Ko", "Mo"):
+        if n < 1024:
+            return f"{n:.0f} {unit}"
+        n /= 1024
+    return f"{n:.1f} Go".replace(".", ",")
+
+
+def count_text(n: int, one: str, many: str) -> str:
+    return f"{n:,}".replace(",", "\u202f") + " " + (one if n < 2 else many)
+
+
+def personal_folders() -> list[str]:
+    """Documents, Images et Bureau, même déplacés (OneDrive)."""
+    import winreg
+
+    out = []
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                        r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+        for name in ("Personal", "My Pictures", "Desktop"):
+            try:
+                p = os.path.expandvars(winreg.QueryValueEx(k, name)[0])
+            except OSError:
+                continue
+            if os.path.isdir(p) and p not in out:
+                out.append(p)
+    return out
+
+
+def _launch_command() -> str:
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}" --reduit'
+    return f'"{Path(sys.executable).with_name("pythonw.exe")}" -m vigie.app --reduit'
+
+
+def autostart(enable: bool | None = None) -> bool:
+    """Lit (None) ou change le lancement avec Windows, pour cet utilisateur seulement."""
+    import winreg
+
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+        if enable:
+            winreg.SetValueEx(k, "Vigie", 0, winreg.REG_SZ, _launch_command())
+        elif enable is False:
+            try:
+                winreg.DeleteValue(k, "Vigie")
+            except FileNotFoundError:
+                pass
+        try:
+            winreg.QueryValueEx(k, "Vigie")
+            return True
+        except FileNotFoundError:
+            return False
+
+
+class App(tk.Tk):
+    def __init__(self, data_dir: Path, minimized: bool = False):
+        super().__init__()
+        self.data_dir = data_dir
+        self.config_path = data_dir / "reglages.json"
+        self.folders: list[str] = self._load()
+        self.guard: g.Guard | None = None
+        self.inbox: queue.Queue = queue.Queue()  # seul passage des fils de travail vers la fenêtre
+        self.alert_win: tk.Toplevel | None = None
+        self.busy = False
+
+        self.title("Vigie")
+        self.configure(bg=BG)
+        self.geometry("720x620")
+        self.minsize(640, 560)
+        self.protocol("WM_DELETE_WINDOW", self._close)
+        ttk.Style(self).configure("TCheckbutton", background=BG, font=(FONT, 10))
+        self._build()
+        self._restart_guard()
+        self._refresh()
+        self._next = self.after(150, self._pump)
+        if minimized:
+            self.iconify()
+
+    # ------------------------------------------------------------- réglages
+    def _load(self) -> list[str]:
+        try:
+            data = json.loads(self.config_path.read_text(encoding="utf-8"))
+            return [f for f in data["dossiers"] if isinstance(f, str)]
+        except (OSError, ValueError, KeyError, TypeError):
+            return []
+
+    def _save(self) -> None:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.config_path.write_text(json.dumps({"dossiers": self.folders}, ensure_ascii=False), encoding="utf-8")
+
+    # ------------------------------------------------------------- fenêtre
+    def _button(self, parent, text, command, primary=False, color=BLUE):
+        b = tk.Button(parent, text=text, command=command, font=(FONT, 10, "bold" if primary else "normal"),
+                      padx=14, pady=8, cursor="hand2", relief="flat", bd=0, highlightthickness=2,
+                      highlightbackground=color if primary else "#D0D7DE", highlightcolor=INK,
+                      bg=color if primary else "#E1E6EC", fg="white" if primary else INK,
+                      activebackground=INK if primary else "#CDD5DE", activeforeground="white" if primary else INK)
+        b.bind("<Return>", lambda e: b.invoke())
+        return b
+
+    def _label(self, parent, text="", size=10, bold=False, color=INK, wrap=640, **kw):
+        text = text.replace(" :", "\u00a0:").replace(" ?", "\u00a0?")  # pas de « : » seul en début de ligne
+        return tk.Label(parent, text=text, font=(FONT, size, "bold" if bold else "normal"), fg=color,
+                        bg=parent["bg"], justify="left", anchor="w", wraplength=wrap, **kw)
+
+    def _build(self) -> None:
+        self.status = tk.Frame(self, bg=MUTED, padx=24, pady=20)
+        self.status.pack(fill="x")
+        self.status_title = tk.Label(self.status, font=(FONT, 18, "bold"), fg="white", anchor="w", justify="left")
+        self.status_text = tk.Label(self.status, font=(FONT, 10), fg="white", anchor="w", justify="left", wraplength=660)
+        self.status_title.pack(fill="x")
+        self.status_text.pack(fill="x", pady=(4, 0))
+
+        body = tk.Frame(self, bg=BG, padx=24, pady=18)
+        body.pack(fill="both", expand=True)
+        self._label(body, "Dossiers protégés", 12, True).pack(fill="x")
+        self.list_frame = tk.Frame(body, bg=BG)
+        self.list_frame.pack(fill="x", pady=(8, 8))
+        row = tk.Frame(body, bg=BG)
+        row.pack(fill="x")
+        self.quick = self._button(row, "Protéger Documents, Images et Bureau", self._add_personal, primary=True)
+        self.add = self._button(row, "Ajouter un dossier…", self._add_folder)
+
+        self._label(body, "Outils", 12, True).pack(fill="x", pady=(22, 8))
+        row2 = tk.Frame(body, bg=BG)
+        row2.pack(fill="x")
+        self._button(row2, "Vérifier un fichier…", self._check_file).pack(side="left", padx=(0, 10))
+        self.recover_btn = self._button(row2, "Récupérer mes fichiers…", self._recover)
+        self.recover_btn.pack(side="left")
+        self.message = self._label(body, "", 10)
+        self.message.pack(fill="x", pady=(14, 0))
+
+        foot = tk.Frame(self, bg=BG, padx=24, pady=14)
+        foot.pack(fill="x", side="bottom")
+        self.auto_var = tk.BooleanVar(value=autostart())
+        ttk.Checkbutton(foot, text="Lancer Vigie au démarrage de Windows", variable=self.auto_var,
+                        command=lambda: self.auto_var.set(autostart(self.auto_var.get()))).pack(anchor="w")
+        self._label(foot, "Vigie complète votre antivirus, il ne le remplace pas. Gardez aussi une copie de vos fichiers "
+                          "sur un disque débranché : c'est la seule qu'un pirate ne peut pas atteindre.",
+                    9, color=MUTED, wrap=660).pack(fill="x", pady=(8, 0))
+
+    def _refresh(self) -> None:
+        for w in self.list_frame.winfo_children():
+            w.destroy()
+        if not self.folders:
+            self._label(self.list_frame, "Aucun pour l'instant. Choisissez ce que Vigie doit surveiller. "
+                                         "Il gardera une copie de secours de chaque fichier.", color=MUTED).pack(fill="x")
+        for f in self.folders:
+            r = tk.Frame(self.list_frame, bg=CARD, padx=12, pady=4)
+            r.pack(fill="x", pady=2)
+            tk.Button(r, text="Retirer", command=lambda f=f: self._remove(f), font=(FONT, 9), relief="flat", bd=0,
+                      bg=CARD, fg=BLUE, cursor="hand2", highlightthickness=1, highlightbackground=CARD,
+                      highlightcolor=BLUE).pack(side="right")
+            self._label(r, f, wrap=520).pack(side="left", fill="x")
+        self.quick.pack_forget()
+        self.add.pack_forget()
+        if not self.folders:
+            self.quick.pack(side="left", padx=(0, 10))
+        self.add.pack(side="left")
+
+    def _set_status(self, color, title, text) -> None:
+        for w in (self.status, self.status_title, self.status_text):
+            w.configure(bg=color)
+        self.status_title.configure(text=title)
+        self.status_text.configure(text=text)
+
+    def _tick(self) -> None:
+        gd = self.guard
+        if gd is None:
+            return self._set_status(MUTED, "Vos fichiers ne sont pas protégés", "Choisissez un dossier pour commencer.")
+        if gd.alert:
+            return self._set_status(RED, "Attaque possible en cours", "Suivez les consignes de la fenêtre d'alerte.")
+        n, used = gd.vault.stats()
+        if gd.errors:
+            return self._set_status(AMBER, "Protection incomplète", gd.errors[-1])
+        copies = f"{count_text(n, 'copie de secours', 'copies de secours')} ({size_text(used)})"
+        if gd.scanning:
+            return self._set_status(BLUE, "Préparation de la protection…",
+                                    f"Vigie surveille déjà. Il copie encore vos fichiers : {copies}.")
+        missed = dict(gd.not_copied)
+        text = f"Vigie surveille en continu. {copies}."
+        if missed.get("plein"):
+            text += " Il n'y a plus assez de place sur le disque pour copier les autres fichiers."
+        elif missed:
+            text += " Non copiés : " + ", ".join(f"{v} ({k})" for k, v in missed.items()) + "."
+        self._set_status(AMBER if missed.get("plein") else GREEN, "Vos fichiers sont surveillés", text)
+
+    def _pump(self) -> None:
+        try:
+            while True:
+                fn, args = self.inbox.get_nowait()
+                fn(*args)
+        except queue.Empty:
+            pass
+        self._tick()
+        self._next = self.after(400, self._pump)
+
+    def destroy(self) -> None:
+        self.after_cancel(self._next)
+        super().destroy()
+
+    def _post(self, fn, *args) -> None:
+        self.inbox.put((fn, args))
+
+    # ------------------------------------------------------------- protection
+    def _restart_guard(self) -> None:
+        old, self.guard = self.guard, None
+        if old:
+            old.stop()
+        if self.folders:
+            self.guard = g.Guard(self.folders, self.data_dir, lambda a: self._post(self._show_alert))
+            self.guard.start()
+
+    def _change_folders(self, folders: list[str]) -> None:
+        if self.busy or (self.guard and self.guard.alert):
+            return
+        self.folders = folders
+        self._save()
+        self._refresh()
+        self._restart_guard()
+
+    def _add(self, paths: list[str]) -> None:
+        new = list(self.folders)
+        for p in map(os.path.normpath, paths):
+            why = g.folder_problem(p, self.data_dir)
+            if why:
+                messagebox.showwarning("Vigie", why, parent=self)
+            elif not any(p == f or p.startswith(f + os.sep) for f in new):
+                new = [f for f in new if not f.startswith(p + os.sep)] + [p]
+        if new != self.folders:
+            self._change_folders(new)
+
+    def _add_personal(self) -> None:
+        self._add(personal_folders())
+
+    def _add_folder(self) -> None:
+        p = filedialog.askdirectory(parent=self, title="Quel dossier protéger ?")
+        if p:
+            self._add([p])
+
+    def _remove(self, folder: str) -> None:
+        if messagebox.askyesno("Vigie", f"Ne plus protéger ce dossier ?\n\n{folder}", parent=self):
+            self._change_folders([f for f in self.folders if f != folder])
+
+    # ------------------------------------------------------------- outils
+    def _say(self, text: str, color=INK) -> None:
+        self.message.configure(text=text, fg=color)
+
+    def _check_file(self) -> None:
+        path = filedialog.askopenfilename(parent=self, title="Quel fichier vérifier ?")
+        if not path:
+            return
+        prof = None if g.is_cloud_only(path) else analyze(path)
+        level, title, text = g.explain(prof, FileClassifier(use_ml=False).verdict(prof) if prof else None)
+        self._say(f"{Path(path).name} : {title}.\n{text}", {"ok": GREEN, "alerte": RED}.get(level, AMBER))
+
+    def _recover(self) -> None:
+        if not self.guard:
+            return messagebox.showinfo("Vigie", "Vigie ne protège encore aucun dossier : il n'a pas de copie à vous rendre.",
+                                       parent=self)
+        if self.busy:
+            return
+        base = filedialog.askdirectory(parent=self, title="Où déposer les fichiers récupérés ?")
+        if not base:
+            return
+        dest = Path(base) / time.strftime("Fichiers récupérés par Vigie %Y-%m-%d %Hh%M")
+        self.busy = True
+        self._say("Recherche des fichiers abîmés ou disparus…")
+        gd = self.guard
+
+        def work():
+            try:
+                ok, failed = gd.recover(dest, lambda step, i, n: i % 20 == 0 and self._post(self._say, f"{step} : {i} sur {n}"))
+                self._post(self._recovered, dest, ok, failed)
+            except Exception as e:  # la fenêtre doit toujours dire ce qui s'est passé
+                self._post(self._recovered, dest, 0, [str(e)])
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _recovered(self, dest: Path, ok: int, failed: list[str]) -> None:
+        self.busy = False
+        if not ok and not failed:
+            return self._say("Aucun fichier abîmé ou disparu : il n'y a rien à récupérer.", GREEN)
+        text = f"{count_text(ok, 'fichier récupéré', 'fichiers récupérés')} dans :\n{dest}\nVos fichiers actuels n'ont pas été touchés."
+        if failed:
+            text += f"\n{count_text(len(failed), 'fichier non récupéré', 'fichiers non récupérés')}, par exemple : {failed[0]}"
+        self._say(text, AMBER if failed else GREEN)
+        if ok:
+            os.startfile(dest)
+
+    # ------------------------------------------------------------- alerte
+    def _show_alert(self) -> None:
+        gd = self.guard
+        if gd is None or gd.alert is None:
+            return
+        if self.alert_win is not None and self.alert_win.winfo_exists():
+            return
+        n = len(gd.alert.files)
+        w = self.alert_win = tk.Toplevel(self, bg=CARD)
+        w.title("Vigie : attaque possible")
+        w.attributes("-topmost", True)
+        w.protocol("WM_DELETE_WINDOW", lambda: None)  # se ferme par une réponse, pas par mégarde
+        head = tk.Frame(w, bg=RED, padx=24, pady=18)
+        head.pack(fill="x")
+        self._label(head, "Vos fichiers sont peut-être en train d'être bloqués", 16, True, "white", 560).pack(fill="x")
+        self._label(head, f"{count_text(n, 'fichier vient', 'fichiers viennent')} de devenir illisible{'s' if n > 1 else ''}. "
+                          "C'est ce que fait un rançongiciel : un programme qui bloque vos fichiers pour réclamer de l'argent.",
+                    10, color="white", wrap=560).pack(fill="x", pady=(6, 0))
+        body = tk.Frame(w, bg=CARD, padx=24, pady=16)
+        body.pack(fill="both")
+        self._label(body, "À faire maintenant, dans cet ordre", 11, True, wrap=560).pack(fill="x")
+        self._label(body, ADVICE, wrap=560).pack(fill="x", pady=(6, 10))
+        self._label(body, "Fichiers touchés : " + ", ".join(os.path.basename(f) for f in gd.alert.files[:4])
+                    + ("…" if n > 4 else ""), 9, color=MUTED, wrap=560).pack(fill="x")
+        hib = g.can_hibernate()
+        self._label(body, "Veille prolongée : votre travail ouvert est conservé. Rallumé, l'ordinateur peut reprendre l'attaque."
+                    if hib else "Extinction complète : le travail non enregistré sera perdu.", 9, color=MUTED,
+                    wrap=560).pack(fill="x", pady=(4, 12))
+        self._button(body, "Arrêter l'ordinateur tout de suite", lambda: self._halt(hib), True, RED).pack(fill="x")
+        row = tk.Frame(body, bg=CARD)
+        row.pack(fill="x", pady=(10, 0))
+        self._button(row, "C'était moi, tout va bien", self._dismiss).pack(side="left")
+        self._button(row, "Voir Vigie", lambda: (self.deiconify(), w.attributes("-topmost", False), self.lift())).pack(side="right")
+        self.bell()
+        w.lift()
+        w.focus_force()
+
+    def _halt(self, hibernate: bool) -> None:
+        if not g.halt_computer(hibernate):
+            messagebox.showerror("Vigie", "Windows a refusé. Maintenez le bouton marche/arrêt de l'ordinateur "
+                                          "appuyé pendant dix secondes.", parent=self.alert_win)
+
+    def _dismiss(self) -> None:
+        if not messagebox.askyesno("Vigie", "Avez-vous vous-même modifié ou protégé ces fichiers à l'instant ?\n\n"
+                                            "En cas de doute, répondez Non.", parent=self.alert_win, default="no"):
+            return
+        if self.guard:
+            self.guard.dismiss()
+        if self.alert_win:
+            self.alert_win.destroy()
+
+    def _close(self) -> None:
+        if self.guard is None:
+            return self.destroy()
+        answer = messagebox.askyesnocancel(
+            "Vigie", "Si vous fermez Vigie, vos fichiers ne seront plus surveillés.\n\n"
+                     "Oui : continuer en arrière-plan (fenêtre réduite)\nNon : fermer et arrêter la protection", parent=self)
+        if answer:
+            self.iconify()
+        elif answer is False:
+            self.guard.stop()
+            self.destroy()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="vigie-app")
+    ap.add_argument("--reduit", action="store_true", help="démarrer fenêtre réduite")
+    ap.add_argument("--donnees", type=Path, default=Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Vigie",
+                    help="dossier des réglages et des copies de secours")
+    a = ap.parse_args()
+    if sys.platform != "win32":
+        sys.exit("L'application Vigie fonctionne sous Windows.")
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    handle = ctypes.WinDLL("kernel32", use_last_error=True).CreateMutexW(None, False, f"Vigie-{zlib.crc32(os.path.abspath(a.donnees).lower().encode())}")
+    if handle and ctypes.get_last_error() == 183:  # déjà lancé
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showinfo("Vigie", "Vigie est déjà ouvert. Regardez dans la barre des tâches.")
+        return
+    App(a.donnees, a.reduit).mainloop()
+
+
+if __name__ == "__main__":
+    main()

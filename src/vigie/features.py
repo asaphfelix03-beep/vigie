@@ -37,8 +37,10 @@ from typing import Optional
 
 import numpy as np
 
+from . import formats
+
 BLOCK_SIZE = 4096
-N_BLOCKS = 16
+N_BLOCKS = 32
 # Un bloc aléatoire de 4 Kio a une entropie empirique ~7,955 bits/octet
 # (biais d'estimation ≈ 255 / (2·4096·ln2)). 7,8 laisse une marge.
 HIGH_ENTROPY_BLOCK = 7.8
@@ -79,7 +81,31 @@ SIGNATURES: list[tuple[str, int, bytes]] = [
     ("pe", 0, b"MZ"),
     ("elf", 0, b"\x7fELF"),
     ("bmp", 0, b"BM"),
+    ("mp3", 0, b"\xff\xfb"),
+    ("mp3", 0, b"\xff\xf3"),
+    ("mp4", 4, b"moov"),
+    ("mp4", 4, b"mdat"),
+    ("mp4", 4, b"wide"),
+    # Reconnus pour ne pas passer pour des données inconnues, sans contrôle de structure.
+    ("riff", 0, b"RIFF"),
+    ("matroska", 0, b"\x1a\x45\xdf\xa3"),
+    ("ogg", 0, b"OggS"),
+    ("flac", 0, b"fLaC"),
+    ("asf", 0, b"\x30\x26\xb2\x75\x8e\x66\xcf\x11"),
+    ("cab", 0, b"MSCF"),
+    ("swf", 0, b"CWS"),
+    ("woff", 0, b"wOFF"),
+    ("woff2", 0, b"wOF2"),
+    ("tiff", 0, b"II*\x00"),
+    ("tiff", 0, b"MM\x00*"),
+    ("psd", 0, b"8BPS"),
+    # Excel 2 à 5, avant le format OLE
+    *(("biff", 0, sig) for sig in (b"\x09\x00\x04\x00", b"\x09\x02\x06\x00", b"\x09\x04\x06\x00",
+                                   b"\x09\x08\x08\x00", b"\x09\x08\x10\x00")),
+    ("keepass", 0, b"\x03\xd9\xa2\x9a"),
 ]
+
+_UTF16_BOM = (b"\xff\xfe", b"\xfe\xff")
 
 # Formats dont le contenu est légitimement à haute entropie.
 HIGH_ENTROPY_FORMATS = frozenset(
@@ -87,7 +113,7 @@ HIGH_ENTROPY_FORMATS = frozenset(
 )
 
 _TEXT_EXT = (
-    "txt csv tsv json xml html htm md log ini cfg conf yaml yml py js ts c h cpp java cs go rs "
+    "txt csv tsv json xml html htm md log ini cfg conf yaml yml py js c h cpp java cs go rs "
     "sql ps1 bat sh tex rst svg"
 ).split()
 EXT_TO_FORMAT: dict[str, str] = {e: "text" for e in _TEXT_EXT}
@@ -109,7 +135,7 @@ EXT_TO_FORMAT.update(
         "pdf": "pdf",
         **dict.fromkeys(["doc", "xls", "ppt", "msg"], "ole"),
         "rtf": "rtf",
-        **dict.fromkeys(["db", "sqlite", "sqlite3"], "sqlite"),
+        **dict.fromkeys(["sqlite", "sqlite3"], "sqlite"),
         **dict.fromkeys(["exe", "dll", "sys"], "pe"),
         "bmp": "bmp",
     }
@@ -142,12 +168,19 @@ FEATURE_NAMES: list[str] = [
     "uniform_anomaly",
     "delta_uniform",
     "delta_base64",
+    "inner_random",
+    "inner_locked",
 ]
 
 # Formats dont la charge utile n'est jamais statistiquement uniforme : un bloc
-# « aléatoire » au milieu d'un JPEG ou d'un texte trahit un chiffrement partiel,
-# même si l'en-tête et la fin du fichier sont intacts.
-NON_UNIFORM_FORMATS = frozenset({"jpeg", "text", "bmp", "sqlite", "ole", "pe", "elf", "rtf", "mp3"})
+# « aléatoire » au milieu d'un texte trahit un chiffrement partiel, même si l'en-tête
+# et la fin du fichier sont intacts. Les documents Office anciens, exécutables et MP3 n'en
+# font PAS partie : sur de vrais fichiers, ils embarquent images et données compressées.
+NON_UNIFORM_FORMATS = frozenset({"jpeg", "text", "bmp", "sqlite", "rtf"})
+# Formats dont une structure vérifiée suffit à expliquer des blocs très compressés.
+CONTAINER_FORMATS = HIGH_ENTROPY_FORMATS | {"ole"}
+# Formats dont le contrôle (CRC, chaînage) porte sur la totalité du contenu.
+SELF_CHECKED_FORMATS = frozenset({"zip", "gzip", "bzip2", "xz", "png", "gif", "jpeg"})
 
 
 @dataclass
@@ -164,11 +197,15 @@ class ContentProfile:
     tail_entropy: float
     block_entropies: list[float] = field(default_factory=list)
     block_chi2: list[float] = field(default_factory=list)
+    # Bloc indiscernable de l'aléatoire ET qui n'est pas du flux d'image JPEG.
+    block_uniform: list[bool] = field(default_factory=list)
     log_chi2: float = 0.0
     printable_ratio: float = 0.0
     base64_ratio: float = 0.0
     structure_ok: float = 0.5  # 1 = cohérent, 0 = cassé, 0.5 = non vérifiable
     deep_valid: float = 0.5
+    inner_random: float = 0.0  # part des fichiers d'une archive au contenu aléatoire
+    inner_locked: bool = False  # archive protégée par mot de passe
 
     # --- dérivés -----------------------------------------------------------
     @property
@@ -177,7 +214,7 @@ class ContentProfile:
 
     @property
     def legit_high_entropy(self) -> bool:
-        return self.magic_format in HIGH_ENTROPY_FORMATS
+        return self.magic_format in CONTAINER_FORMATS
 
     @property
     def frac_high_blocks(self) -> float:
@@ -187,13 +224,7 @@ class ContentProfile:
 
     @property
     def frac_uniform_blocks(self) -> float:
-        if not self.block_entropies:
-            return 0.0
-        hits = [
-            e >= HIGH_ENTROPY_BLOCK and c <= UNIFORM_CHI2_MAX
-            for e, c in zip(self.block_entropies, self.block_chi2)
-        ]
-        return float(np.mean(hits))
+        return float(np.mean(self.block_uniform)) if self.block_uniform else 0.0
 
     def magic_matches_ext(self) -> float:
         if self.expected_format is None:
@@ -235,6 +266,12 @@ def chi2_uniform(data: bytes) -> float:
     return float(((c - e) ** 2 / e).sum())
 
 
+def _uniform(block: bytes, entropy: float, chi2: float) -> bool:
+    # L'entropie mesurée baisse mécaniquement sur un bloc court : seuil ajusté à sa longueur.
+    floor = min(HIGH_ENTROPY_BLOCK, 7.9 - 184 / max(len(block), 1))
+    return entropy >= floor and chi2 <= UNIFORM_CHI2_MAX and not formats.jpeg_stuffed(block)
+
+
 def ext_of(path: str) -> str:
     return os.path.splitext(path)[1].lower().lstrip(".")
 
@@ -243,6 +280,10 @@ def detect_magic(head: bytes) -> str:
     for name, off, sig in SIGNATURES:
         if head[off : off + len(sig)] == sig:
             return name
+    if head[:2] in _UTF16_BOM:
+        return "text"
+    if b"%PDF-" in head[:1024]:  # la norme PDF tolère un préfixe
+        return "pdf"
     if head:
         arr = np.frombuffer(head[:4096], dtype=np.uint8)
         if _PRINTABLE_MASK[arr].mean() >= 0.95:
@@ -260,7 +301,12 @@ def _read_samples(f, size: int) -> tuple[list[bytes], bytes, bytes]:
         blocks = [data[i : i + BLOCK_SIZE] for i in range(0, len(data), BLOCK_SIZE)]
         tail = data[-TAIL_WINDOW:]
         return blocks, data[:BLOCK_SIZE], tail
-    offsets = np.linspace(0, size - BLOCK_SIZE, N_BLOCKS).astype(np.int64)
+    # Un bloc tiré au hasard dans chacune des N tranches, aligné sur 4 Kio comme les
+    # écritures disque. Le tirage ne dépend que de la taille : avant/après restent comparables,
+    # et un chiffrement périodique ne peut pas tomber toujours entre deux mesures.
+    edges = np.linspace(0, size // BLOCK_SIZE, N_BLOCKS + 1).astype(np.int64)
+    offsets = np.random.default_rng(size).integers(edges[:-1], np.maximum(edges[1:], edges[:-1] + 1)) * BLOCK_SIZE
+    offsets[0] = 0
     blocks = []
     for off in offsets:
         f.seek(int(off))
@@ -301,6 +347,27 @@ def _stream_valid(opener, path: str) -> bool:
     return True
 
 
+def _tri(ok: Optional[bool]) -> float:
+    return 0.5 if ok is None else float(ok)
+
+
+def _inspect_archive(fmt: str, path: str) -> tuple[float, bool]:
+    """(part de contenu aléatoire, mot de passe) : démasque un chiffré rangé dans un ZIP valide."""
+    try:
+        members, locked = formats.inner_samples(fmt, path)
+    except (zipfile.BadZipFile, OSError, EOFError, lzma.LZMAError, zlib.error, ValueError,
+            NotImplementedError, RuntimeError):
+        return 0.0, False
+    hits = []
+    for _, data in members:
+        blocks = [data[i : i + BLOCK_SIZE] for i in range(0, len(data), BLOCK_SIZE)]
+        blocks = [b for b in blocks if len(b) >= 1024]
+        if blocks:
+            uni = np.mean([_uniform(b, shannon_entropy(b), chi2_uniform(b)) for b in blocks])
+            hits.append(detect_magic(data) == "unknown" and uni >= 0.8)
+    return (float(np.mean(hits)) if hits else 0.0), locked
+
+
 def check_structure(fmt: str, path: str, head: bytes, tail: bytes, size: int, deep: bool,
                     blocks: list[bytes]) -> tuple[float, float]:
     """Retourne (structure_ok, deep_valid) pour le format reconnu par l'en-tête."""
@@ -320,8 +387,18 @@ def check_structure(fmt: str, path: str, head: bytes, tail: bytes, size: int, de
             return float(ok), float(_png_chunks_valid(path))
         if fmt == "jpeg":
             return float(b"\xff\xd9" in tail[-64:]), 0.5
+        if fmt == "gif" and deep:
+            with open(path, "rb") as f:
+                ok = formats.gif_ok(f.read())
+            return _tri(ok), _tri(ok)
+        if fmt == "ole":
+            ok = formats.ole_ok(path, size)
+            return _tri(ok), _tri(ok)
         if fmt == "pdf":
-            ok = b"%%EOF" in tail[-2048:]
+            ok = formats.pdf_ok(path, tail, size)
+            if ok is None:
+                end = b"%%EOF" in tail[-2048:]
+                return float(end), 0.5 if end else 0.0
             return float(ok), float(ok)
         if fmt in ("gzip", "bzip2", "xz"):
             # Contrôle rapide : le début du flux doit se décompresser sans erreur.
@@ -338,12 +415,11 @@ def check_structure(fmt: str, path: str, head: bytes, tail: bytes, size: int, de
 
             opener = {"gzip": gzip.open, "bzip2": bz2.open, "xz": lzma.open}[fmt]
             return 1.0, float(_stream_valid(opener, path))
-        if fmt == "text":
-            # Un texte dont des blocs intérieurs deviennent binaires est corrompu.
-            ratios = [
-                _PRINTABLE_MASK[np.frombuffer(b, dtype=np.uint8)].mean() for b in blocks if b
-            ]
-            ok = bool(ratios) and min(ratios) >= 0.9
+        if fmt == "text" and head[:2] not in _UTF16_BOM:
+            # Un texte dont un bloc devient binaire ET désordonné est corrompu. Binaire seulement :
+            # les vrais fichiers contiennent parfois des tableaux de zéros ou des caractères de contrôle.
+            ok = not any(_PRINTABLE_MASK[np.frombuffer(b, dtype=np.uint8)].mean() < 0.9
+                         and shannon_entropy(b) > 6.5 for b in blocks if len(b) >= 256)
             return float(ok), float(ok)
         if fmt == "sqlite":
             page = struct.unpack(">H", head[16:18])[0] if len(head) >= 18 else 0
@@ -389,7 +465,12 @@ def analyze(path: str, deep: bool = True) -> Optional[ContentProfile]:
     # rapportée aux 255 degrés de liberté : ~0 pour de l'aléatoire.
     log_chi2 = math.log10(max(float(np.median(chis)), 1.0) / 255.0) if chis else 0.0
 
+    uniform = [_uniform(b, e, c) for b, e, c in zip(stat_blocks, ents, chis)]
+
     structure_ok, deep_valid = check_structure(fmt, path, head, tail, size, deep, blocks)
+    if fmt == "jpeg" and any(uniform):
+        structure_ok = deep_valid = 0.0  # données d'image violant l'encodage JPEG
+    inner_random, inner_locked = _inspect_archive(fmt, path) if deep and fmt in ARCHIVE_FORMATS else (0.0, False)
 
     return ContentProfile(
         path=path,
@@ -402,11 +483,14 @@ def analyze(path: str, deep: bool = True) -> Optional[ContentProfile]:
         tail_entropy=shannon_entropy(tail[-BLOCK_SIZE:]),
         block_entropies=ents,
         block_chi2=chis,
+        block_uniform=uniform,
         log_chi2=log_chi2,
         printable_ratio=printable,
         base64_ratio=b64,
         structure_ok=structure_ok,
         deep_valid=deep_valid,
+        inner_random=inner_random,
+        inner_locked=inner_locked,
     )
 
 
@@ -456,5 +540,7 @@ def feature_vector(p: ContentProfile, baseline: Optional[ContentProfile] = None)
         p.frac_uniform_blocks if p.magic_format in NON_UNIFORM_FORMATS else 0.0,
         (p.frac_uniform_blocks - baseline.frac_uniform_blocks) if has_b else 0.0,
         (p.base64_ratio - baseline.base64_ratio) if has_b else 0.0,
+        p.inner_random,
+        float(p.inner_locked),
     ]
     return v
