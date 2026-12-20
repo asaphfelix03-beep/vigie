@@ -1,0 +1,36 @@
+// Règles EQL pour Elastic Security (8.x), à créer comme règles de détection « Event Correlation ».
+// Index : logs-endpoint.events.*, logs-windows.sysmon_operational-*, vigie-*
+
+// ---------------------------------------------------------------------------
+// 1. Renommages en rafale par un même processus vers une extension inédite
+//    (T1486). Indépendant du contenu : complète Vigie quand seul Sysmon/Elastic
+//    Defend est déployé.
+// ---------------------------------------------------------------------------
+sequence by host.id, process.entity_id with maxspan=30s
+  [file where event.action == "rename" and file.extension != null and
+     not file.extension : ("tmp", "temp", "partial", "crdownload", "part", "bak")] with runs=10
+
+// ---------------------------------------------------------------------------
+// 2. Destruction des sauvegardes PUIS alerte Vigie sur le même hôte en 15 min
+//    (T1490 -> T1486) : quasi certitude d'attaque, escalade P1.
+// ---------------------------------------------------------------------------
+sequence by host.id with maxspan=15m
+  [process where event.type == "start" and
+     ((process.name : "vssadmin.exe" and process.args : ("delete", "resize")) or
+      (process.name : "wmic.exe" and process.args : "shadowcopy") or
+      (process.name : "wbadmin.exe" and process.args : "delete") or
+      (process.name : "bcdedit.exe" and process.args : ("recoveryenabled", "bootstatuspolicy")))]
+  [any where event.module == "vigie" and event.action == "ransomware-behavior-detected"]
+
+// ---------------------------------------------------------------------------
+// 3. Note de rançon déposée dans 5 dossiers par le même processus en 2 min.
+// ---------------------------------------------------------------------------
+sequence by host.id, process.entity_id, file.name with maxspan=2m
+  [file where event.type == "creation" and file.extension : ("txt", "html", "hta")] with runs=5
+
+// ---------------------------------------------------------------------------
+// 4. Processus gelé par Vigie : remonter son arbre de lancement pour l'analyste.
+// ---------------------------------------------------------------------------
+sequence by host.id with maxspan=10m
+  [process where event.type == "start"] by process.pid
+  [any where event.module == "vigie"] by process.pid

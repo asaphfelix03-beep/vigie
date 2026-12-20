@@ -1,0 +1,69 @@
+<!--
+  Configuration Sysmon complémentaire à Vigie (Sysmon 15.x, schéma 4.90).
+
+  Rôle : capter les PRÉCURSEURS d'un ransomware que l'analyse de contenu ne voit
+  pas — destruction des sauvegardes (T1490), désactivation de la récupération,
+  dépôt de notes de rançon — et fournir le contexte processus (ligne de commande,
+  parent, hash) aux alertes Vigie dans le SIEM.
+
+  Limite assumée : Sysmon ne journalise pas les écritures dans un fichier existant ;
+  c'est pourquoi Vigie s'appuie sur ETW Kernel-File pour le chiffrement lui-même.
+
+  Installation (console administrateur) :  sysmon64 -accepteula -i vigie-sysmon.xml
+-->
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>SHA256,IMPHASH</HashAlgorithms>
+  <CheckRevocation>False</CheckRevocation>
+  <EventFiltering>
+
+    <!-- EID 1 : création de processus — outils de destruction des sauvegardes -->
+    <RuleGroup name="vigie-precurseurs" groupRelation="or">
+      <ProcessCreate onmatch="include">
+        <Rule name="T1490-vssadmin" groupRelation="and">
+          <Image condition="end with">\vssadmin.exe</Image>
+          <CommandLine condition="contains any">delete shadows;resize shadowstorage</CommandLine>
+        </Rule>
+        <Rule name="T1490-wmic-shadowcopy" groupRelation="and">
+          <Image condition="end with">\wmic.exe</Image>
+          <CommandLine condition="contains">shadowcopy</CommandLine>
+        </Rule>
+        <Rule name="T1490-bcdedit" groupRelation="and">
+          <Image condition="end with">\bcdedit.exe</Image>
+          <CommandLine condition="contains any">recoveryenabled;bootstatuspolicy</CommandLine>
+        </Rule>
+        <Rule name="T1490-wbadmin" groupRelation="and">
+          <Image condition="end with">\wbadmin.exe</Image>
+          <CommandLine condition="contains any">delete catalog;delete systemstatebackup;delete backup</CommandLine>
+        </Rule>
+        <Rule name="T1070-usn-journal" groupRelation="and">
+          <Image condition="end with">\fsutil.exe</Image>
+          <CommandLine condition="contains">deletejournal</CommandLine>
+        </Rule>
+        <Rule name="T1485-cipher-wipe" groupRelation="and">
+          <Image condition="end with">\cipher.exe</Image>
+          <CommandLine condition="contains">/w</CommandLine>
+        </Rule>
+        <Rule name="T1490-powershell-shadow" groupRelation="and">
+          <Image condition="end with any">\powershell.exe;\pwsh.exe</Image>
+          <CommandLine condition="contains any">Win32_ShadowCopy;vssadmin</CommandLine>
+        </Rule>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- EID 11 : création de fichiers — notes de rançon et extensions connues -->
+    <RuleGroup name="vigie-fichiers" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename name="note-de-rancon" condition="contains any">README_TO_DECRYPT;HOW_TO_RECOVER;RESTORE-MY-FILES;DECRYPT_INSTRUCTIONS;_readme.txt;LISEZ-MOI-VIGIE</TargetFilename>
+        <TargetFilename name="extension-ransomware" condition="end with any">.lockbit;.blackcat;.play;.akira;.royal;.locked;.encrypted;.crypt;.vigie</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- EID 23/26 : suppressions de sauvegardes locales -->
+    <RuleGroup name="vigie-suppressions" groupRelation="or">
+      <FileDeleteDetected onmatch="include">
+        <TargetFilename condition="end with any">.vhd;.vhdx;.bak;.wbcat;.bkf;.vbk;.vib</TargetFilename>
+      </FileDeleteDetected>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>

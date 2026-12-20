@@ -1,0 +1,22 @@
+# Expédition des alertes Vigie (JSON ECS, une ligne par alerte) vers Elasticsearch.
+# Les alertes sont déjà au format ECS : aucune transformation n'est nécessaire.
+filebeat.inputs:
+  - type: filestream
+    id: vigie-alerts
+    paths:
+      - C:/ProgramData/Vigie/alerts.jsonl
+    parsers:
+      - ndjson:
+          target: ""
+          overwrite_keys: true
+          add_error_key: true
+    fields_under_root: true
+    fields:
+      data_stream.dataset: vigie.alerts
+
+output.elasticsearch:
+  hosts: ["https://localhost:9200"]
+  index: "vigie-alerts-%{+yyyy.MM.dd}"
+
+setup.template.name: "vigie-alerts"
+setup.template.pattern: "vigie-alerts-*"

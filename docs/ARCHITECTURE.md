@@ -1,0 +1,110 @@
+# Architecture de Vigie
+
+## Vue d'ensemble
+
+```mermaid
+flowchart LR
+    subgraph Capteurs
+        ETW["ETW Kernel-File<br/>(admin, PID exact)"]
+        WD["watchdog<br/>(sans privilège)"]
+        RP["Rejeu JSONL<br/>(tests)"]
+    end
+    subgraph Moteur["Moteur de détection"]
+        IDX["Index des pré-images"]
+        FEAT["Analyse de contenu<br/>entropie & χ² par bloc<br/>intégrité du format · CRC"]
+        CLF["Verdict fichier<br/>forêt aléatoire + règles explicables"]
+        CORR["Corrélation par processus<br/>fenêtre 60 s · score cumulatif<br/>fichiers-pièges · notes · extensions"]
+    end
+    subgraph Reponse["Réponse"]
+        RESP["Gel du processus<br/>(suspend) ou arrêt"]
+        LOG["Alerte JSON ECS"]
+    end
+    SIEM["SIEM Elastic / Splunk<br/>+ Sysmon, Sigma, EQL, osquery"]
+
+    ETW & WD & RP -->|FileEvent| CORR
+    CORR -->|fichier écrit| FEAT
+    IDX --> CLF
+    FEAT --> CLF --> CORR
+    CORR -->|alerte| RESP & LOG
+    LOG --> SIEM
+```
+
+## Composants
+
+| Module | Rôle | Décision clé |
+|---|---|---|
+| `events.py` | `FileEvent` commun à tous les capteurs | Le moteur ignore d'où vient l'événement : on peut changer de capteur sans toucher à la détection |
+| `sensors/etw_sensor.py` | Microsoft-Windows-Kernel-File | Émet un `write` à la **fermeture** du handle (Cleanup) : contenu stable, une seule analyse par fichier |
+| `sensors/watchdog_sensor.py` | ReadDirectoryChangesW | Attend 250 ms sans modification avant d'analyser ; pas de PID, donc alerte seule (jamais de gel) |
+| `features.py` | Empreinte de contenu, 26 caractéristiques | Échantillonnage borné (16 × 4 Kio + fin de fichier) : coût constant quelle que soit la taille ; validation profonde limitée à 16 Mio |
+| `model.py` | Verdict par fichier | Règles lisibles **d'abord**, forêt aléatoire (150 arbres) en renfort : les règles généralisent aux attaques inédites, le modèle rattrape les cas ténus. Chaque alerte cite ses raisons |
+| `engine.py` | Corrélation par processus | Alerte sur des **fichiers distincts** (réécrire 10 fois le même fichier ne compte qu'une fois) ; pré-image suivie à travers les renommages |
+| `response.py` | Gel, journalisation, fichiers-pièges | N'agit que sur un PID fourni par le capteur. **Suspendre** plutôt que tuer, par défaut en démo : réversible, préserve la mémoire du processus (clés de chiffrement récupérables par l'analyse forensique) ; processus système protégés |
+| `simulator.py` | Ransomware simulé, réversible | 5 modes × 2 stratégies, confiné au bac à sable |
+| `workloads.py` | 10 charges légitimes difficiles | Les faux positifs se mesurent, ils ne se supposent pas |
+| `bench.py` | Banc d'essai reproductible | Séparation par fichier d'origine ; corpus des scénarios distincts de celui de l'entraînement |
+
+## Caractéristiques de contenu
+
+| Caractéristique | Ce qu'elle capte |
+|---|---|
+| `sampled_entropy`, `head_entropy`, `tail_entropy` | Niveau d'entropie global, en tête et en fin |
+| `block_entropy_mean/std/min` | Profil bimodal du chiffrement partiel |
+| `frac_high_blocks`, `frac_uniform_blocks` | Part de blocs « aléatoires » (entropie ≥ 7,8 **et** χ² ≤ 330) |
+| `log_chi2` | Médiane des χ² par bloc rapportée aux 255 degrés de liberté (~0 pour l'aléatoire) |
+| `printable_ratio`, `base64_ratio` | Texte, et texte saturé dans l'alphabet Base64 |
+| `magic_known`, `magic_matches_ext`, `legit_high_entropy_format` | Type réel contre type annoncé |
+| `structure_ok`, `deep_valid` | Trailer présent ; CRC internes (ZIP, PNG, gzip, xz, bzip2) valides |
+| `uniform_anomaly` | Blocs uniformes dans un format qui ne l'est jamais (JPEG, texte, BMP, SQLite…) |
+| `has_baseline`, `delta_entropy`, `delta_uniform`, `delta_base64` | Évolution par rapport à la pré-image |
+| `magic_lost`, `format_shift`, `structure_lost`, `ext_changed` | Transformations qu'aucune édition légitime sur place ne produit |
+
+## Logique de décision (par processus)
+
+Un fichier suspect ne compte que s'il y a **destruction d'un original** : le fichier existait déjà
+(écrasement), ou bien le processus a aussi supprimé un fichier existant. Copier ou exporter des
+données d'apparence aléatoire ne déclenche donc rien.
+
+| Condition | Alerte |
+|---|---|
+| Écriture, renommage ou suppression d'un fichier-piège | **CRITIQUE**, immédiate |
+| ≥ 3 originaux distincts détruits et jugés chiffrés en 60 s | HAUTE — « chiffrement de masse » |
+| ≥ 2 fichiers chiffrés en 60 s **et** un indice de contexte (même extension inconnue ajoutée à ≥ 3 fichiers, ou même note déposée dans ≥ 3 dossiers) | HAUTE |
+| Score cumulé ≥ 6 (demi-vie 6 h) | HAUTE — « chiffrement lent » |
+
+Le seuil de 3 fichiers est un **choix explicite** : avec 1 ou 2, un utilisateur qui chiffre
+volontairement deux fichiers déclencherait une alerte. Le coût mesuré de ce choix est de 3
+fichiers perdus au minimum, contre une médiane de 10 publiée pour CryptoDrop en 2016 (sur un
+corpus différent, donc une comparaison seulement indicative).
+
+## Modèle de menace
+
+**Hypothèses :** l'attaquant exécute du code avec les droits de l'utilisateur. Il connaît le
+principe de Vigie, mais pas son modèle entraîné. Vigie, lancé en administrateur (capteur ETW), est
+mieux protégé que le processus de l'utilisateur.
+
+| Technique d'évasion | Couverte | Comment |
+|---|---|---|
+| Chiffré placé dans une archive valide (ZIP, gzip) ou CRC recalculés | Non | Le fichier est structurellement valide et le format « archive » est admis. **Piste :** analyser le contenu des entrées et comparer à la pré-image |
+| Chiffrement intermittent / en-tête seul | Oui | Entropie et χ² par bloc, changement de format |
+| Conservation de l'en-tête (skip-header) | Oui, partiellement | CRC et trailer ; blocs uniformes dans un format non uniforme. Reste aveugle si le format n'a ni CRC ni structure contrôlable **et** est déjà uniforme (voir Limites) |
+| Encodage Base64 du chiffré | Oui | Changement de format par rapport à la pré-image ; saturation de l'alphabet |
+| Chiffrement lent | Oui | Score cumulatif à décroissance |
+| Écriture d'une copie puis suppression | Oui | La pré-image du fichier d'origine est rattachée à la copie |
+| Ordre de parcours aléatoire (évite les pièges) | Oui | La détection par le contenu ne dépend pas des pièges |
+| Répartition sur plusieurs processus (un fichier par processus) | Partiellement | L'agrégation par processus est contournée. **Piste :** agréger par arbre de processus ou par session utilisateur |
+| Chiffrement par un processus de confiance injecté (explorer.exe…) | Partiellement | Détecté par le contenu, mais l'attribution vise le processus hôte, qui fait partie de la liste protégée contre l'arrêt |
+| Chiffrement par un pilote noyau / BYOVD, ou arrêt de Vigie | Non | Hors périmètre d'un outil en espace utilisateur ; relève de l'EDR, de HVCI et de la protection anti-altération |
+| Chiffrement à distance via un partage SMB (l'hôte attaquant n'est pas surveillé) | Partiellement | Vigie sur le serveur de fichiers voit les écritures, mais attribuées au processus `System` (service SMB) : l'alerte est possible, le gel non |
+| Attaque adversariale ciblée contre le modèle ML | Partiellement | Les règles explicables restent actives à côté du modèle comme explication, mais le verdict vient du modèle. Robustesse adversariale non évaluée |
+
+## Correspondance MITRE ATT&CK
+
+| Technique | Couverture |
+|---|---|
+| T1486 Data Encrypted for Impact | Cœur de Vigie (contenu + comportement) |
+| T1490 Inhibit System Recovery | Sysmon (EID 1), Sigma `shadow_copy_deletion`, EQL n°2, osquery (lignes de commande) |
+| T1027 Obfuscated Files or Information (Base64) | Changement de format, saturation de l'alphabet Base64 |
+| T1083 File and Directory Discovery | Contexte : rythme de parcours par processus |
+| T1070.004 File Deletion | Suppression après écriture d'une copie chiffrée |
+| T1485 Data Destruction (`cipher /w`) | Sysmon |

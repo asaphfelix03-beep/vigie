@@ -1,0 +1,199 @@
+"""Tests unitaires et d'intégration de Vigie."""
+
+from __future__ import annotations
+
+import gzip
+import io
+import json
+import os
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from vigie.bench import build_file_dataset
+from vigie.corpus import generate_corpus
+from vigie.engine import DetectionEngine
+from vigie.events import FileEvent
+from vigie.features import FEATURE_NAMES, analyze, chi2_uniform, feature_vector, shannon_entropy
+from vigie.model import FileClassifier, heuristic_verdict
+from vigie.sandbox import JOURNAL, MARKER, SandboxError, init_sandbox, require_sandbox
+from vigie.simulator import MODES, SafeRansomwareSimulator, VirtualClock, restore
+from vigie.workloads import WORKLOADS, run_workload
+
+
+@pytest.fixture()
+def sandbox(tmp_path: Path) -> Path:
+    return generate_corpus(tmp_path / "sb", n_files=40, seed=5)
+
+
+# --------------------------------------------------------------- statistiques
+def test_entropy_bounds():
+    assert shannon_entropy(b"\x00" * 4096) == 0.0
+    assert shannon_entropy(os.urandom(65536)) > 7.99
+    assert abs(shannon_entropy(bytes(range(256)) * 16) - 8.0) < 1e-9
+
+
+def test_chi2_separates_random_from_text():
+    rnd = chi2_uniform(os.urandom(4096))
+    txt = chi2_uniform(b"le rapport budget du projet " * 150)
+    assert 150 < rnd < 400
+    assert txt > 10 * rnd
+
+
+# --------------------------------------------------------------- analyse
+def test_valid_zip_and_gzip_are_recognised(tmp_path: Path):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("a.txt", os.urandom(20000).hex())
+    (tmp_path / "a.zip").write_bytes(buf.getvalue())
+    (tmp_path / "b.gz").write_bytes(gzip.compress(os.urandom(30000).hex().encode()))
+    for name, fmt in (("a.zip", "zip"), ("b.gz", "gzip")):
+        p = analyze(str(tmp_path / name))
+        assert p.magic_format == fmt and p.structure_ok == 1.0 and p.deep_valid == 1.0
+        assert not heuristic_verdict(p).suspicious
+
+
+def test_corrupted_zip_fails_deep_validation(tmp_path: Path):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("a.txt", "x" * 100000)
+    data = bytearray(buf.getvalue())
+    data[60:80] = os.urandom(20)  # corruption au milieu de l'entrée
+    (tmp_path / "c.zip").write_bytes(bytes(data))
+    assert analyze(str(tmp_path / "c.zip")).deep_valid == 0.0
+
+
+def test_feature_vector_length(sandbox: Path):
+    f = next(p for p in sandbox.rglob("*.docx"))
+    p = analyze(str(f))
+    assert len(feature_vector(p)) == len(FEATURE_NAMES)
+    assert len(feature_vector(p, p)) == len(FEATURE_NAMES)
+
+
+# --------------------------------------------------------------- garde-fous
+def test_simulator_refuses_non_sandbox(tmp_path: Path):
+    (tmp_path / "doc.txt").write_text("données réelles")
+    with pytest.raises(SandboxError):
+        SafeRansomwareSimulator(tmp_path)
+
+
+def test_copied_marker_does_not_arm_other_dir(tmp_path: Path):
+    sb = init_sandbox(tmp_path / "a")
+    other = tmp_path / "b"
+    other.mkdir()
+    (other / MARKER).write_text((sb / MARKER).read_text())
+    with pytest.raises(SandboxError):
+        require_sandbox(other)
+
+
+def test_forbidden_roots():
+    with pytest.raises(SandboxError):
+        init_sandbox(Path.home())
+    with pytest.raises(SandboxError):
+        init_sandbox(Path(Path.home().anchor))
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize("strategy", ["inplace", "copy"])
+def test_simulation_is_fully_reversible(sandbox: Path, mode: str, strategy: str):
+    rep = SafeRansomwareSimulator(sandbox, mode=mode, strategy=strategy).run()
+    assert rep.files_encrypted
+    n, ok = restore(sandbox)
+    assert n == ok == len(rep.files_encrypted)
+    assert not list(sandbox.rglob("*.vigie"))
+
+
+def test_restore_after_interruption_between_journal_and_write(sandbox: Path):
+    """Processus tué après le journal mais avant l'écriture : l'original doit survivre."""
+    sim = SafeRansomwareSimulator(sandbox, on_event=lambda e: None, should_stop=lambda: len(seen) >= 2)
+    seen: list = []
+    sim.on_event = lambda e: seen.append(e) if e.op == "write" else None
+    sim.run()
+    victim = next(p for p in sandbox.rglob("*.docx"))
+    with open(sandbox / JOURNAL, "a", encoding="utf-8") as j:
+        j.write(json.dumps({"orig": str(victim.relative_to(sandbox)), "dest": str(victim.relative_to(sandbox)) + ".vigie",
+                            "mode": "full", "size": victim.stat().st_size, "nonce": "00" * 16}) + "\n")
+    before = victim.read_bytes()
+    assert restore(sandbox) == (3, 3)
+    assert victim.read_bytes() == before
+
+
+def test_dataset_does_not_leak_label_through_extension(sandbox: Path):
+    """Régression : toutes les attaques portaient .vigie, le modèle apprenait l'extension."""
+    samples, _ = build_file_dataset(sandbox, log=None)
+    known = {lab: {s.profile.expected_format is None for s in samples if s.label == lab} for lab in (0, 1)}
+    assert known[0] == known[1] == {True, False}
+
+
+# --------------------------------------------------------------- détection
+def _run(sandbox: Path, clf, **kw):
+    eng = DetectionEngine(clf)
+    eng.index(sandbox)
+    sim = SafeRansomwareSimulator(sandbox, on_event=eng.handle, clock=VirtualClock(),
+                                  should_stop=lambda: bool(eng.alerts), **kw)
+    return eng, sim.run()
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_engine_stops_every_mode_early(sandbox: Path, mode: str):
+    eng, rep = _run(sandbox, FileClassifier(use_ml=False), mode=mode)
+    assert eng.alerts, f"mode {mode} non détecté"
+    assert rep.stopped_early
+    assert len(rep.files_encrypted) <= 8
+
+
+def test_slow_attack_caught_by_cumulative_score(sandbox: Path):
+    eng, rep = _run(sandbox, FileClassifier(use_ml=False), mode="full", delay=600.0)
+    assert eng.alerts and eng.alerts[0].rule == "chiffrement lent"
+
+
+def test_honeyfile_triggers_critical(sandbox: Path):
+    from vigie.response import deploy_honeyfiles
+
+    honey = deploy_honeyfiles(sandbox)
+    eng = DetectionEngine(FileClassifier(use_ml=False), honeyfiles=honey)
+    h = sorted(honey)[0]
+    a = eng.handle(FileEvent(1.0, "write", h, pid=1234, process="x.exe"))
+    assert a and a.severity == "CRITICAL"
+    assert eng.handle(FileEvent(2.0, "write", h, pid=1234, process="x.exe")) is None  # pas de rafale
+    assert eng.handle(FileEvent(500.0, "write", h, pid=1234, process="x.exe"))  # réarmé
+
+
+def test_response_without_pid_only_logs(tmp_path: Path):
+    from vigie.engine import Alert
+    from vigie.response import Responder
+
+    a = Alert(1.0, "proc:inconnu", None, None, "HIGH", "r", 1.0, [], [])
+    assert Responder("kill", tmp_path / "a.jsonl", verbose=False)(a)["result"] == "logged"
+
+
+@pytest.mark.parametrize("name", sorted(WORKLOADS))
+def test_no_false_positive_on_legit_workloads(sandbox: Path, name: str):
+    eng = DetectionEngine(FileClassifier(use_ml=False))
+    eng.index(sandbox)
+    run_workload(name, sandbox, on_event=eng.handle, clock=VirtualClock())
+    assert not eng.alerts, f"faux positif sur {name}: {eng.alerts[0].reasons if eng.alerts else ''}"
+
+
+@pytest.mark.parametrize("delete_originals", [False, True])
+def test_new_encrypted_files_alert_only_if_originals_are_destroyed(sandbox: Path, delete_originals: bool):
+    """Copies chiffrées au nom sans rapport avec l'original : seule la destruction fait l'attaque."""
+    eng = DetectionEngine(FileClassifier(use_ml=False))
+    eng.index(sandbox)
+    for i, p in enumerate(sorted(sandbox.rglob("*.docx"))[:4]):
+        new = sandbox / f"{i:08x}.q9"
+        new.write_bytes(os.urandom(20000))
+        eng.handle(FileEvent(float(i), "write", str(new), 77, "x.exe"))
+        if delete_originals:
+            p.unlink()
+            eng.handle(FileEvent(i + 0.1, "delete", str(p), 77, "x.exe"))
+    assert bool(eng.alerts) is delete_originals
+
+
+def test_alert_is_valid_ecs(sandbox: Path):
+    eng, _ = _run(sandbox, FileClassifier(use_ml=False), mode="intermittent")
+    doc = eng.alerts[0].to_ecs()
+    json.dumps(doc)
+    assert doc["event"]["kind"] == "alert"
+    assert doc["threat"]["technique"]["id"] == ["T1486"]

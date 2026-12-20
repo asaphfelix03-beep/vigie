@@ -1,0 +1,45 @@
+title: Même fichier texte déposé dans de nombreux dossiers par un seul processus
+id: 8a2d6c3b-5e4f-4a1b-9c7d-3e2f1a0b9c8d
+status: experimental
+description: |
+  Règle de corrélation Sigma (spécification v2) : un processus crée un fichier .txt/.html de
+  même nom dans au moins 5 dossiers distincts en moins de 2 minutes — comportement typique
+  du dépôt de notes de rançon, indépendant du nom choisi par la famille de ransomware.
+  Prérequis : les champs dérivés TargetFilenameBase (nom sans dossier) et TargetDirectory
+  (dossier parent) doivent être extraits de TargetFilename à l'ingestion (pipeline SIEM).
+references:
+  - https://attack.mitre.org/techniques/T1486/
+  - https://github.com/SigmaHQ/sigma-specification
+author: Projet Vigie
+date: 2026-12-18
+tags:
+  - attack.impact
+  - attack.t1486
+correlation:
+  type: value_count
+  rules:
+    - vigie_text_file_created
+  group-by:
+    - ProcessGuid
+    - TargetFilenameBase
+  timespan: 2m
+  condition:
+    field: TargetDirectory
+    gte: 5
+level: high
+---
+title: Création d'un fichier texte ou HTML
+id: 3c9b7e52-1d64-4f0a-8b25-6a7e90c4d1f3
+name: vigie_text_file_created
+status: experimental
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    TargetFilename|endswith:
+      - '.txt'
+      - '.html'
+      - '.hta'
+  condition: selection
+level: informational

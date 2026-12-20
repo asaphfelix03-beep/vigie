@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vigie"
+version = "1.0.0"
+description = "Vigie : détection précoce de ransomware résistante au chiffrement intermittent et aux faux positifs de compression"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "numpy>=1.26",
+  "scikit-learn>=1.4",
+  "joblib>=1.3",
+  "cryptography>=42",
+  "psutil>=5.9",
+  "watchdog>=4.0",
+  "pillow>=10",
+]
+
+[project.optional-dependencies]
+etw = ["pywintrace>=0.3"]
+dev = ["pytest>=8", "pyyaml>=6"]
+
+[project.scripts]
+vigie = "vigie.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

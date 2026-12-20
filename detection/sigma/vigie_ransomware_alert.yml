@@ -1,0 +1,31 @@
+title: Vigie - Chiffrement de masse de fichiers utilisateur détecté
+id: 6f0c2a1e-7b1d-4c55-9f0e-2d7c1b8a9e01
+status: experimental
+description: |
+  Alerte émise par le capteur Vigie : un processus a écrit plusieurs fichiers dont le contenu
+  est chiffré (blocs statistiquement aléatoires, format réel détruit ou modifié, sommes de
+  contrôle internes invalides), ou a modifié un fichier-piège. Le processus a pu être gelé
+  automatiquement (champ vigie.response.result).
+references:
+  - https://attack.mitre.org/techniques/T1486/
+author: Projet Vigie
+date: 2026-12-18
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  product: vigie
+  category: file_alert
+detection:
+  selection:
+    event.module: vigie
+    event.action: ransomware-behavior-detected
+  condition: selection
+fields:
+  - process.pid
+  - process.name
+  - vigie.reasons
+  - vigie.response.result
+falsepositives:
+  - Logiciel de chiffrement de disque ou de fichiers lancé volontairement sur de nombreux fichiers
+level: critical
