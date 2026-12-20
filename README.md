@@ -8,7 +8,8 @@ fichiers touchés.
 
 ## Pour tout le monde
 
-1. Décompressez `Vigie.zip`, puis double-cliquez sur `Vigie.exe`. Rien d'autre à installer, aucun
+1. Téléchargez `Vigie.zip` dans la page
+   [Releases](https://github.com/asaphfelix03-beep/vigie/releases) du dépôt. Décompressez-le, puis double-cliquez sur `Vigie.exe`. Rien d'autre à installer, aucun
    droit administrateur.
 2. Cliquez sur « Protéger Documents, Images et Bureau », ou choisissez un dossier.
 3. Cochez « Lancer Vigie au démarrage de Windows ».
@@ -186,6 +187,8 @@ accent : donner alors un dossier sans accent dans la variable `CARGO_TARGET_DIR`
   version 1 n'a pas été essayé ; celui du service Rust, si.
 
 ## Documentation
+
+- [Signaler une faille](SECURITY.md) · Licence [MIT](LICENSE)
 
 - [État de l'art et limites comblées](docs/ETAT_DE_L_ART.md)
 - [Architecture et modèle de menace](docs/ARCHITECTURE.md)
