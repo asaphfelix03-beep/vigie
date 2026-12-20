@@ -340,3 +340,8 @@ def test_tar_zlib_and_windows_patches_are_recognised(tmp_path: Path):
     (tmp_path / "chiffre.tar").write_bytes(tar)
     for name in ("cache.zlib", "chiffre.tar"):
         assert heuristic_verdict(analyze(str(tmp_path / name))).suspicious, name
+
+
+def test_app_module_loads():
+    """L'application n'est pas lancée par les tests : au moins, son code doit se charger."""
+    import vigie.app  # noqa: F401

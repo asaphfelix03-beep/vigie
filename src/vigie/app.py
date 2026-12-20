@@ -434,8 +434,7 @@ class App(tk.Tk):
         self._label(body, "Veille prolongée : votre travail ouvert est conservé. Rallumé, l'ordinateur peut reprendre l'attaque."
                     if hib else "Extinction complète : le travail non enregistré sera perdu.", 9, color=MUTED,
                     wrap=560).pack(fill="x", pady=(4, 12))
-        self._button(body, "Arrêter l'ordinateur tout de suite", lambda: self._halt(hib), not stopped, RED)
-                     .pack(fill="x")
+        self._button(body, "Arrêter l'ordinateur tout de suite", lambda: self._halt(hib), not stopped, RED).pack(fill="x")
         row = tk.Frame(body, bg=CARD)
         row.pack(fill="x", pady=(10, 0))
         self._button(row, "C'était moi, tout va bien", self._dismiss).pack(side="left")
