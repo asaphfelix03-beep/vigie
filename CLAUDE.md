@@ -16,7 +16,7 @@ Python 3.13, venv `.venv`. Docs en français. Code dans `src/vigie`, point d'ent
 ## État / Suite
 - Vigie 2 (branche `vigie-2`) : moteur Rust (0 écart avec Python), service Windows qui gèle l'auteur (essais réels : 7 façons de chiffrer gelées, 0 fausse alerte ; installation réelle validée), copies réservées au service, application reliée au service, validation NapierOne (30 familles réelles). Résultats dans README et ARCHITECTURE.
 - NapierOne : TAR, ZLIB et correctifs PA30 reconnus après lecture des résultats ; validés sur 977 fichiers NapierOne neufs (3 accusés : CSS/SVG en Base64, règle non retouchée ; tout nouveau réglage demande encore d'autres fichiers). PNG tronqués à 1 Mio par le corpus : accusés à juste titre.
-- Reste : clic manuel dans l'application avec le service ; reconstruire `dist/Vigie.zip` (`construire-exe.ps1` inclut le service) ; signer les exe. Publication : rien en ligne sans accord explicite (compte, nom, licence à demander).
+- Publié le 20 décembre 2026 : github.com/asaphfelix03-beep/vigie (public, branche par défaut vigie-2, release v2.0.0-alpha.1 avec Vigie.zip, licence MIT au pseudonyme asaphfelix03-beep). Pousser avec `git -c http.sslBackend=schannel push` (OpenSSL refuse le certificat). Reste : clic manuel dans l'application avec le vrai service ; signer les exe.
 - Limites connues : gel après coup (pas de pilote), attaquant administrateur, un seul utilisateur par PC, partage SMB = alerte sans gel.
 - Idées : icône près de l'horloge, règles dans un SIEM.
 - Projet 2 prévu : diagnostic de préparation post-quantique.
