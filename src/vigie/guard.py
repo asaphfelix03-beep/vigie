@@ -36,7 +36,7 @@ def folder_problem(folder: str | Path, data_dir: str | Path) -> Optional[str]:
     system = [os.environ.get(v) for v in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData")]
     if sys.platform != "win32":
         system += ["/usr", "/etc", "/bin", "/sbin", "/lib", "/opt", "/var", "/boot", "/proc", "/sys", "/dev",
-                   "/System", "/Library", "/Applications", "/private"]
+                   "/System", "/Library", "/Applications"]
     for base in filter(None, system):
         if p == Path(base) or Path(base) in p.parents:
             return "Ce dossier appartient au système ou à vos logiciels, pas à vos fichiers personnels."

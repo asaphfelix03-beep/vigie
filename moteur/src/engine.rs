@@ -114,7 +114,9 @@ pub struct Engine {
 
 /// Windows ne distingue pas les majuscules : même fichier, même clé.
 pub fn key(path: &Path) -> String {
-    std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()).to_string_lossy().to_lowercase()
+    let abs = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()).to_string_lossy().into_owned();
+    // Comme os.path.normcase : la casse ne compte que sous Windows.
+    if cfg!(windows) { abs.to_lowercase() } else { abs }
 }
 
 fn file_name(path: &Path) -> String {
