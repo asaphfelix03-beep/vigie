@@ -287,9 +287,7 @@ pub mod fanotify {
     use std::os::unix::ffi::OsStrExt;
     use std::path::{Path, PathBuf};
 
-    pub use libc::{
-        FAN_CLOSE_WRITE, FAN_CREATE, FAN_DELETE, FAN_MODIFY, FAN_ONDIR, FAN_Q_OVERFLOW, FAN_RENAME,
-    };
+    pub use libc::{FAN_CLOSE_WRITE, FAN_CREATE, FAN_DELETE, FAN_MODIFY, FAN_ONDIR, FAN_Q_OVERFLOW, FAN_RENAME};
 
     pub struct Change {
         pub mask: u64,

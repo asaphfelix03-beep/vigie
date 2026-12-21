@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-22.04]
+        os: [ubuntu-latest, ubuntu-22.04, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -52,13 +52,13 @@ jobs:
         run: |
           pip install -q -e ".[dev]"
           cargo test --manifest-path service/Cargo.toml
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo cargo test --manifest-path service/Cargo.toml
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=sudo cargo test --manifest-path service/Cargo.toml
           cargo build --release --manifest-path service/Cargo.toml
       - name: Installation réelle, gel, ordres, récupération
         run: |
-          sudo chmod 755 /usr/local/bin
+          sudo chmod 755 /usr/local/bin  # ouvert à tous sur les machines Ubuntu de GitHub
           python tests/essai_service.py service/target/release/vigie-service ~/essai installation
       - if: failure()
-        run: sudo journalctl -u vigie --no-pager | tail -40
+        run: sudo journalctl -u vigie --no-pager | tail -40 || sudo sh -c 'tail -40 "/Library/Application Support/Vigie/donnees/"*.txt'
       - name: Gel de vrais programmes
         run: python tests/essai_service.py service/target/release/vigie-service ~/essai

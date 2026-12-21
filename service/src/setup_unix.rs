@@ -151,7 +151,8 @@ pub fn install(uid: &str, folders: &[&str]) -> Res<()> {
     for _ in 0..150 {
         std::thread::sleep(Duration::from_millis(100));
         if let Some(e) = why() {
-            return Err(e.into());
+            // macOS : installé, il démarrera de lui-même une fois l'autorisation donnée. L'application l'explique.
+            return if e.starts_with("macOS attend votre autorisation") { Ok(()) } else { Err(e.into()) };
         }
         // Actif, et toujours là trois secondes plus tard.
         good += usize::from(running());

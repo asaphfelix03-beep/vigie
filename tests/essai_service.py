@@ -197,6 +197,15 @@ def installation(exe: str, base: Path) -> dict:
     assert admin("installer", "--uid", str(os.getuid()), *map(str, docs)) == 0, "installation"
     try:
         assert service.installed()
+        if sys.platform == "darwin":  # l'autorisation que l'utilisateur donnerait dans Réglages Système
+            assert "autorisation" in service.ServiceGuard(lambda a: None).errors[0]
+            row = f"VALUES('kTCCServiceSystemPolicyAllFiles','{service.PROGRAM}',1,2,4,1,'UNUSED',0)"
+            cols = "service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags"
+            subprocess.run(["sudo", "sqlite3", "/Library/Application Support/com.apple.TCC/TCC.db",
+                            f"INSERT INTO access({cols}) {row}"], check=True)
+            assert wait(lambda: not service.ServiceGuard(lambda a: None).errors, 90), "autorisation sans effet"
+            time.sleep(3)
+            assert not service.ServiceGuard(lambda a: None).errors
         assert wait(lambda: not state(service.DATA).get("inventaire", True), 60), "inventaire"
         time.sleep(1)
         for f in ("ordre", "etat.json", "config.json"):

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Vigie, affiche</title>
+<!-- Rendu : chrome --headless --screenshot=affiche-linkedin.png --window-size=1080,1350 affiche.html
+     Aperçu GitHub : même commande avec apercu-github.png, 1280,640 et affiche.html?large -->
+<style>
+  :root { --mer: #0B4A8F; --nuit: #062B56; --feuille: #F7FAFD; --ligne: #9DB7D3; --signal: #FFD23F; }
+  * { margin: 0; box-sizing: border-box; }
+  body { background: var(--mer); color: var(--feuille); font-family: Bahnschrift, "DIN Alternate", sans-serif;
+         width: 1080px; height: 1350px; padding: 64px 72px 60px; display: flex; flex-direction: column; overflow: hidden; }
+  h1 { font-size: 88px; line-height: 1; font-weight: 600; font-stretch: 85%; letter-spacing: -.01em; }
+  svg { display: block; width: 100%; }
+  .grille { margin: 48px 0 26px; }
+  .grille rect { shape-rendering: crispEdges; }
+  .essai { font-size: 27px; line-height: 1.35; font-weight: 350; }
+  footer { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; }
+  .nom { font-size: 64px; font-weight: 700; line-height: 1; }
+  .quoi { font-size: 25px; font-weight: 350; line-height: 1.3; margin-top: 10px; }
+  .lien { font-size: 27px; white-space: nowrap; font-weight: 600; background: var(--signal); color: var(--nuit); padding: 14px 20px 12px; }
+
+  .large { width: 1280px; height: 640px; padding: 56px 60px 48px; display: grid; grid-template-columns: 460px 1fr;
+           grid-template-rows: auto 1fr; column-gap: 56px; }
+  .large h1 { font-size: 60px; }
+  .large .grille { margin: 0; grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .large .essai { display: none; }
+  .large footer { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 24px; margin: 0; }
+  .large .quoi, .large .lien { font-size: 24px; }
+</style>
+<body>
+<h1>Un rançongiciel chiffre vos fichiers. Vigie le gèle.</h1>
+<div class="grille"></div>
+<p class="essai">Essai réel sous Windows, attaque simulée&nbsp;: 150&nbsp;documents, programme gelé après&nbsp;18. Chaque fichier a sa copie de secours.</p>
+<footer>
+  <div><p class="nom">Vigie</p><p class="quoi">Gratuit et open source<br>Windows, Linux et macOS</p></div>
+  <p class="lien">github.com/asaphfelix03-beep/vigie</p>
+</footer>
+<script>
+  const large = location.search === "?large";
+  if (large) document.body.className = "large";
+  // Un dessin par document de l'essai : 150, dont 18 chiffrés avant le gel (README, « Sur place »).
+  const TOTAL = 150, TOUCHES = 18, COL = 15, L = 46, H = 56, PX = 64, PY = large ? 74 : 70;
+  let x = 7;
+  const hasard = () => (x = (x * 48271) % 2147483647) / 2147483647;
+  let s = "";
+  for (let i = 0; i < TOTAL; i++) {
+    s += `<g transform="translate(${(i % COL) * PX} ${Math.floor(i / COL) * PY})">`;
+    const page = "M0 0H33L46 13V56H0Z";
+    if (i < TOUCHES) {
+      s += `<path d="${page}" fill="#062B56"/>`;
+      for (let a = 0; a < 7; a++) for (let b = 0; b < 8; b++)
+        if (hasard() < .5 && !(a > 4 && b < 2)) s += `<rect x="${2 + a * 6}" y="${4 + b * 6}" width="6" height="6" fill="#FFD23F"/>`;
+    } else {
+      s += `<path d="${page}" fill="#F7FAFD"/><path d="M33 0V13H46Z" fill="#9DB7D3"/>`;
+      const n = 3 + Math.floor(hasard() * 3);
+      for (let k = 0; k < n; k++) s += `<rect x="7" y="${20 + k * 7}" width="${k === n - 1 ? 12 + hasard() * 14 : 32}" height="3" fill="#9DB7D3"/>`;
+    }
+    s += "</g>";
+  }
+  const w = (COL - 1) * PX + L, h = (Math.ceil(TOTAL / COL) - 1) * PY + H;
+  document.querySelector(".grille").innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="150 documents, dont 18 chiffrés">${s}</svg>`;
+</script>
+</body>
+</html>
