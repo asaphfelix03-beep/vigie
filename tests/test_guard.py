@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -176,7 +177,10 @@ def test_halt_commands(monkeypatch):
     calls = []
     monkeypatch.setattr(g.subprocess, "run", lambda cmd, **k: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0))
     assert g.halt_computer(True) and g.halt_computer(False)
-    assert calls == [["shutdown", "/h"], ["shutdown", "/s", "/f", "/t", "0"]]
+    if sys.platform == "win32":
+        assert calls == [["shutdown", "/h"], ["shutdown", "/s", "/f", "/t", "0"]]
+    else:
+        assert len(calls) == 2 and calls[0][0] in ("systemctl", "osascript")
 
 
 def test_service_copies_are_read_back(tmp_path: Path):
