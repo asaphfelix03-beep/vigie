@@ -6,6 +6,7 @@ import gzip
 import io
 import json
 import os
+import sys
 import zipfile
 from pathlib import Path
 
@@ -345,3 +346,18 @@ def test_tar_zlib_and_windows_patches_are_recognised(tmp_path: Path):
 def test_app_module_loads():
     """L'application n'est pas lancée par les tests : au moins, son code doit se charger."""
     import vigie.app  # noqa: F401
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Linux et macOS")
+def test_autostart_and_folders_outside_windows(tmp_path: Path, monkeypatch):
+    from vigie import app
+    from vigie.guard import folder_problem
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    assert not app.autostart()
+    assert app.autostart(True) and "--reduit" in app._autostart_file().read_text(encoding="utf-8")
+    assert not app.autostart(False)
+    assert folder_problem("/usr/share", tmp_path / "donnees")
+    (tmp_path / "Documents").mkdir()
+    assert folder_problem(tmp_path / "Documents", tmp_path / "donnees") is None

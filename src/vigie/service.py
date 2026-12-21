@@ -14,7 +14,6 @@ import os
 import subprocess
 import sys
 import time
-from ctypes import wintypes
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -27,13 +26,15 @@ SILENT_S = 30.0  # sans battement depuis ce temps, le service ne protège plus
 
 
 def binary() -> Optional[Path]:
-    """Le programme du service livré avec l'application, ou celui déjà installé."""
+    """Le programme du service livré avec l'application, ou celui déjà installé. Windows seulement (ETW)."""
+    if sys.platform != "win32":
+        return None
     root = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parents[2] / "dist"
     return next((p for p in (root / "vigie-service.exe", PROGRAM / "vigie-service.exe") if p.is_file()), None)
 
 
 def installed() -> bool:
-    return (PROGRAM / "vigie-service.exe").is_file() and (DATA / "etat.json").is_file()
+    return sys.platform == "win32" and (PROGRAM / "vigie-service.exe").is_file() and (DATA / "etat.json").is_file()
 
 
 def user_sid() -> str:
@@ -43,12 +44,15 @@ def user_sid() -> str:
     return next(csv.reader([out.strip()]))[1]
 
 
-class _ExecuteInfo(ctypes.Structure):
-    _fields_ = [("cbSize", wintypes.DWORD), ("fMask", wintypes.ULONG), ("hwnd", wintypes.HWND),
-                ("lpVerb", wintypes.LPCWSTR), ("lpFile", wintypes.LPCWSTR), ("lpParameters", wintypes.LPCWSTR),
-                ("lpDirectory", wintypes.LPCWSTR), ("nShow", ctypes.c_int), ("hInstApp", wintypes.HINSTANCE),
-                ("lpIDList", ctypes.c_void_p), ("lpClass", wintypes.LPCWSTR), ("hkeyClass", wintypes.HKEY),
-                ("dwHotKey", wintypes.DWORD), ("hMonitor", wintypes.HANDLE), ("hProcess", wintypes.HANDLE)]
+if sys.platform == "win32":
+    from ctypes import wintypes
+
+    class _ExecuteInfo(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("fMask", wintypes.ULONG), ("hwnd", wintypes.HWND),
+                    ("lpVerb", wintypes.LPCWSTR), ("lpFile", wintypes.LPCWSTR), ("lpParameters", wintypes.LPCWSTR),
+                    ("lpDirectory", wintypes.LPCWSTR), ("nShow", ctypes.c_int), ("hInstApp", wintypes.HINSTANCE),
+                    ("lpIDList", ctypes.c_void_p), ("lpClass", wintypes.LPCWSTR), ("hkeyClass", wintypes.HKEY),
+                    ("dwHotKey", wintypes.DWORD), ("hMonitor", wintypes.HANDLE), ("hProcess", wintypes.HANDLE)]
 
 
 def run_as_admin(*args: str) -> str:

@@ -7,6 +7,7 @@ import ctypes
 import json
 import os
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -21,7 +22,7 @@ from .model import FileClassifier
 
 BG, CARD, INK, MUTED = "#F4F5F7", "#FFFFFF", "#1B1F24", "#59636E"
 GREEN, RED, AMBER, BLUE = "#1A7F37", "#B42318", "#9A6700", "#0B5CAD"
-FONT = "Segoe UI"
+FONT = {"win32": "Segoe UI", "darwin": "Helvetica Neue"}.get(sys.platform, "DejaVu Sans")
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 ADVICE = (
     "1. Photographiez cet écran avec votre téléphone.\n"
@@ -52,7 +53,18 @@ def count_text(n: int, one: str, many: str) -> str:
 
 
 def personal_folders() -> list[str]:
-    """Documents, Images et Bureau, même déplacés (OneDrive)."""
+    """Documents, Images et Bureau, même déplacés (OneDrive, dossiers traduits sous Linux)."""
+    if sys.platform != "win32":
+        found = []
+        for xdg, name in (("DOCUMENTS", "Documents"), ("PICTURES", "Pictures"), ("DESKTOP", "Desktop")):
+            try:  # Linux : « Images », « Bureau »... selon la langue
+                p = subprocess.run(["xdg-user-dir", xdg], capture_output=True, text=True, timeout=5).stdout.strip()
+            except (OSError, subprocess.SubprocessError):
+                p = ""
+            p = p if p and p != str(Path.home()) else str(Path.home() / name)
+            if os.path.isdir(p) and p not in found:
+                found.append(p)
+        return found
     import winreg
 
     out = []
@@ -68,14 +80,39 @@ def personal_folders() -> list[str]:
     return out
 
 
-def _launch_command() -> str:
+def _launch_args() -> list[str]:
     if getattr(sys, "frozen", False):
-        return f'"{sys.executable}" --reduit'
-    return f'"{Path(sys.executable).with_name("pythonw.exe")}" -m vigie.app --reduit'
+        return [sys.executable, "--reduit"]
+    python = Path(sys.executable).with_name("pythonw.exe") if sys.platform == "win32" else Path(sys.executable)
+    return [str(python), "-m", "vigie.app", "--reduit"]
+
+
+def _launch_command() -> str:
+    return " ".join(f'"{a}"' for a in _launch_args())
+
+
+def _autostart_file() -> Path:
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "LaunchAgents" / "fr.vigie.app.plist"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "autostart" / "vigie.desktop"
 
 
 def autostart(enable: bool | None = None) -> bool:
-    """Lit (None) ou change le lancement avec Windows, pour cet utilisateur seulement."""
+    """Lit (None) ou change le lancement à l'ouverture de session, pour cet utilisateur seulement."""
+    if sys.platform != "win32":
+        f = _autostart_file()
+        if enable:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            if sys.platform == "darwin":
+                args = "".join(f"<string>{a}</string>" for a in _launch_args())
+                f.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>Label</key>'
+                             f"<string>fr.vigie.app</string><key>ProgramArguments</key><array>{args}</array>"
+                             "<key>RunAtLoad</key><true/></dict></plist>\n", encoding="utf-8")
+            else:
+                f.write_text(f"[Desktop Entry]\nType=Application\nName=Vigie\nExec={_launch_command()}\n", encoding="utf-8")
+        elif enable is False:
+            f.unlink(missing_ok=True)
+        return f.is_file()
     import winreg
 
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
@@ -175,7 +212,7 @@ class App(tk.Tk):
         foot = tk.Frame(self, bg=BG, padx=24, pady=14)
         foot.pack(fill="x", side="bottom")
         self.auto_var = tk.BooleanVar(value=autostart())
-        ttk.Checkbutton(foot, text="Lancer Vigie au démarrage de Windows", variable=self.auto_var,
+        ttk.Checkbutton(foot, text="Lancer Vigie à l'ouverture de session", variable=self.auto_var,
                         command=lambda: self.auto_var.set(autostart(self.auto_var.get()))).pack(anchor="w")
         self._label(foot, "Vigie complète votre antivirus, il ne le remplace pas. Gardez aussi une copie de vos fichiers "
                           "sur un disque débranché : c'est la seule qu'un pirate ne peut pas atteindre.",
@@ -388,7 +425,7 @@ class App(tk.Tk):
             text += f"\n{count_text(len(failed), 'fichier non récupéré', 'fichiers non récupérés')}, par exemple : {failed[0]}"
         self._say(text, AMBER if failed else GREEN)
         if ok:
-            os.startfile(dest)
+            open_folder(dest)
 
     # ------------------------------------------------------------- alerte
     def _show_alert(self) -> None:
@@ -445,7 +482,7 @@ class App(tk.Tk):
 
     def _halt(self, hibernate: bool) -> None:
         if not g.halt_computer(hibernate):
-            messagebox.showerror("Vigie", "Windows a refusé. Maintenez le bouton marche/arrêt de l'ordinateur "
+            messagebox.showerror("Vigie", "L'ordinateur a refusé. Maintenez le bouton marche/arrêt de l'ordinateur "
                                           "appuyé pendant dix secondes.", parent=self.alert_win)
 
     def _dismiss(self) -> None:
@@ -479,17 +516,50 @@ class App(tk.Tk):
             self.destroy()
 
 
+def open_folder(path: Path) -> None:
+    if sys.platform == "win32":
+        os.startfile(path)
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
+
+
+def default_data_dir() -> Path:
+    if sys.platform == "win32":
+        return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Vigie"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Vigie"
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "vigie"
+
+
+def _already_running(data: Path) -> bool:
+    """Deux Vigie sur les mêmes copies se gêneraient. Le verrou tombe avec le processus."""
+    global _lock
+    if sys.platform == "win32":
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        name = f"Vigie-{zlib.crc32(os.path.abspath(data).lower().encode())}"
+        _lock = ctypes.WinDLL("kernel32", use_last_error=True).CreateMutexW(None, False, name)
+        return bool(_lock) and ctypes.get_last_error() == 183
+    import fcntl
+
+    data.mkdir(parents=True, exist_ok=True)
+    _lock = open(data / "verrou", "w")
+    try:
+        fcntl.flock(_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return False
+    except OSError:
+        return True
+
+
+_lock = None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="vigie-app")
     ap.add_argument("--reduit", action="store_true", help="démarrer fenêtre réduite")
-    ap.add_argument("--donnees", type=Path, default=Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Vigie",
+    ap.add_argument("--donnees", type=Path, default=default_data_dir(),
                     help="dossier des réglages et des copies de secours")
     a = ap.parse_args()
-    if sys.platform != "win32":
-        sys.exit("L'application Vigie fonctionne sous Windows.")
-    ctypes.windll.shcore.SetProcessDpiAwareness(1)
-    handle = ctypes.WinDLL("kernel32", use_last_error=True).CreateMutexW(None, False, f"Vigie-{zlib.crc32(os.path.abspath(a.donnees).lower().encode())}")
-    if handle and ctypes.get_last_error() == 183:  # déjà lancé
+    if _already_running(a.donnees):
         root = tk.Tk()
         root.withdraw()
         messagebox.showinfo("Vigie", "Vigie est déjà ouvert. Regardez dans la barre des tâches.")

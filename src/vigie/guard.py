@@ -33,10 +33,13 @@ def folder_problem(folder: str | Path, data_dir: str | Path) -> Optional[str]:
         return "Choisissez un dossier précis plutôt qu'un disque entier."
     if p in (data, *data.parents) or data in p.parents:
         return "Ce dossier contient les copies de secours de Vigie. Choisissez un dossier plus précis, par exemple Documents."
-    for var in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"):
-        base = os.environ.get(var)
-        if base and (p == Path(base) or Path(base) in p.parents):
-            return "Ce dossier appartient à Windows ou à vos logiciels, pas à vos fichiers personnels."
+    system = [os.environ.get(v) for v in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData")]
+    if sys.platform != "win32":
+        system += ["/usr", "/etc", "/bin", "/sbin", "/lib", "/opt", "/var", "/boot", "/proc", "/sys", "/dev",
+                   "/System", "/Library", "/Applications", "/private"]
+    for base in filter(None, system):
+        if p == Path(base) or Path(base) in p.parents:
+            return "Ce dossier appartient au système ou à vos logiciels, pas à vos fichiers personnels."
     return None
 
 
@@ -203,7 +206,7 @@ class Guard:
 def explain(p: Optional[ContentProfile], v: Optional[Verdict]) -> tuple[str, str, str]:
     """(niveau ok|alerte|inconnu, titre, explication)."""
     if p is None or v is None:
-        return "inconnu", "Fichier illisible", "Windows ne laisse pas lire ce fichier. Il est peut-être ouvert dans un autre logiciel."
+        return "inconnu", "Fichier illisible", "Le système ne laisse pas lire ce fichier. Il est peut-être ouvert dans un autre logiciel."
     if p.size == 0:
         return "inconnu", "Fichier vide", "Ce fichier ne contient rien."
     if p.inner_locked and not v.suspicious:
@@ -240,5 +243,13 @@ def can_hibernate() -> bool:
 
 def halt_computer(hibernate: bool) -> bool:
     """Veille prolongée (conseillée par l'ANSSI : tout s'arrête, rien n'est perdu) ou extinction forcée."""
-    cmd = ["shutdown", "/h"] if hibernate else ["shutdown", "/s", "/f", "/t", "0"]
-    return subprocess.run(cmd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode == 0
+    if sys.platform == "win32":
+        cmd = ["shutdown", "/h"] if hibernate else ["shutdown", "/s", "/f", "/t", "0"]
+    elif sys.platform == "darwin":
+        cmd = ["osascript", "-e", 'tell application "System Events" to shut down']
+    else:
+        cmd = ["systemctl", "poweroff"]
+    try:
+        return subprocess.run(cmd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).returncode == 0
+    except OSError:
+        return False
