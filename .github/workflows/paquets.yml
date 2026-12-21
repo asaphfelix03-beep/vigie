@@ -53,6 +53,18 @@ jobs:
           else
             find dist -name vigie-service -type f -perm -u+x | grep .
           fi
+      - name: L'application macOS est bien signée (localement) et s'ouvre
+        if: runner.os == 'macOS'
+        run: |
+          codesign --verify --deep --strict dist/Vigie.app
+          dist/Vigie.app/Contents/MacOS/Vigie --donnees "$RUNNER_TEMP/essai" & app=$!
+          sleep 12; kill -0 $app; screencapture -x fenetre.png || true; kill $app
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: capture-${{ matrix.os }}
+          path: fenetre.png
+          if-no-files-found: ignore
       - name: Archive
         shell: bash
         run: |
@@ -74,6 +86,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: Vigie-*
           merge-multiple: true
       - name: Ajouter à la release
         env:

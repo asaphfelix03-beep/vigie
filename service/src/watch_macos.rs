@@ -188,3 +188,49 @@ impl Tracker {
         .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Lignes de même forme que celles relevées sous macOS 26, « \/ » compris.
+    fn line(number: u64, pid: u32, event: &str) -> String {
+        format!(
+            r#"{{"global_seq_num":{number},"event":{{{event}}},"process":{{"responsible_audit_token":{{"pid":1}},"audit_token":{{"pid":{pid}}}}}}}"#
+        )
+        .replace("~", r"\/Users\/ana\/Documents")
+    }
+
+    #[test]
+    fn follows_writes_to_their_author() {
+        let mut t = Tracker::new(&["/Users/ana/Documents".into()], vec![5]);
+        let lost = AtomicU32::new(0);
+        let mut number = 0;
+        let mut ops = |pid, event: &str| -> Vec<(Op, bool, Option<PathBuf>)> {
+            number += 1;
+            let seen = t.feed(line(number, pid, event).as_bytes(), 0.0, &lost);
+            seen.into_iter().map(|s| (s.event.op, s.sure, s.event.dest)).collect()
+        };
+        let close = |modified, mapped| {
+            format!(
+                r#""close":{{"target":{{"path":"~\/a.txt"}},"modified":{modified},"was_mapped_writable":{mapped}}}"#
+            )
+        };
+        assert_eq!(ops(7, &close(true, false)), [(Op::Write, true, None)]);
+        assert_eq!(ops(7, &close(false, true)), [(Op::Read, false, None)]);
+        assert_eq!(ops(7, &close(false, false)), []);
+        assert_eq!(ops(5, &close(true, false)), [], "le service lui-même");
+        let new = r#""rename":{"destination_type":1,"destination":{"new_path":{"dir":{"path":"~"},"filename":"b.txt"}},"source":{"path":"~\/a.txt"}}"#;
+        assert_eq!(ops(7, new), [(Op::Rename, true, Some("/Users/ana/Documents/b.txt".into()))]);
+        let over = r#""rename":{"destination_type":0,"destination":{"existing_file":{"path":"~\/b.txt"}},"source":{"path":"\/tmp\/x"}}"#;
+        assert_eq!(ops(7, over), [(Op::Write, true, None)]);
+        assert_eq!(ops(7, r#""unlink":{"target":{"path":"~\/b.txt"}}"#), [(Op::Delete, true, None)]);
+        assert_eq!(ops(7, r#""write":{"target":{"path":"~\/c.txt"}}"#), []);
+        assert_eq!(ops(7, r#""write":{"target":{"path":"\/Users\/ana\/Documents2\/c.txt"}}"#), []);
+        // Jamais refermé ; et deux événements abandonnés par macOS.
+        let late = t.overdue(5.0);
+        assert_eq!((late.len(), late[0].event.path.to_str()), (1, Some("/Users/ana/Documents/c.txt")));
+        t.feed(line(12, 7, &close(false, false)).as_bytes(), 0.0, &lost);
+        assert_eq!(lost.load(Ordering::Relaxed), 2);
+    }
+}
