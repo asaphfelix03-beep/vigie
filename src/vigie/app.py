@@ -321,11 +321,12 @@ class App(tk.Tk):
         self._restart_guard()
 
     def _admin(self, action, then) -> None:
-        """Action demandant l'accord de Windows, sans bloquer la fenêtre."""
+        """Action demandant l'accord du système, sans bloquer la fenêtre."""
         if self.busy:
             return
         self.busy = True
-        self._say("Répondez « Oui » à la fenêtre de Windows. Cela peut prendre une minute.")
+        self._say(("Répondez « Oui » à la fenêtre de Windows." if sys.platform == "win32" else
+                   "Tapez le mot de passe de votre ordinateur dans la fenêtre qui s'ouvre.") + " Cela peut prendre une minute.")
 
         def work():
             try:
@@ -336,8 +337,9 @@ class App(tk.Tk):
 
         def done(result):
             self.busy = False
-            self._say({"ok": "C'est fait.", "refusé": "Rien n'a changé : vous n'avez pas donné l'accord de Windows."}
-                      .get(result, "Windows n'a pas pu terminer cette action. Redémarrez l'ordinateur, puis réessayez."),
+            self._say({"ok": "C'est fait.", "refusé": "Rien n'a changé : vous n'avez pas donné votre accord.",
+                       "échec": "Cette action n'a pas abouti. Redémarrez l'ordinateur, puis réessayez."}
+                      .get(result, f"Cette action n'a pas abouti. {result}"),
                       GREEN if result == "ok" else AMBER)
             if result == "ok":
                 then()
@@ -354,10 +356,18 @@ class App(tk.Tk):
         elif messagebox.askyesno(
                 "Vigie", "La protection renforcée arrête elle-même le programme qui bloque vos fichiers, et range les copies "
                          "de secours là où il ne peut pas les effacer. Elle fonctionne même quand cette fenêtre est fermée.\n\n"
-                         "Windows va demander votre accord, car elle s'installe pour tout l'ordinateur. Vigie se lancera aussi au "
+                         "Votre ordinateur va demander votre accord, car elle s'installe pour tout l'ordinateur. Vigie se lancera aussi au "
                          "démarrage, pour pouvoir vous prévenir.\n\nContinuer ?", parent=self):
-            self._admin(lambda: service.install(self.folders),
-                        lambda: (self.auto_var.set(autostart(True)), self._use_folders(self.folders)))
+            self._admin(lambda: service.install(self.folders), self._service_ready)
+
+    def _service_ready(self) -> None:
+        self.auto_var.set(autostart(True))
+        self._use_folders(self.folders)
+        if sys.platform == "darwin" and self.guard and self.guard.errors:
+            # macOS n'accorde l'accès aux fichiers que dans ses réglages, à la main.
+            messagebox.showinfo("Vigie", self.guard.errors[-1], parent=self)
+            subprocess.run(["open", "-R", str(service.PROGRAM)])
+            subprocess.run(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"])
 
     def _add(self, paths: list[str]) -> None:
         new = list(self.folders)

@@ -52,7 +52,7 @@ jobs:
         run: |
           pip install -q -e ".[dev]"
           cargo test --manifest-path service/Cargo.toml
-          sudo "$(ls -t service/target/debug/deps/vigie_service-* | grep -v '\.d$' | head -1)"
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo cargo test --manifest-path service/Cargo.toml
           cargo build --release --manifest-path service/Cargo.toml
       - name: Installation réelle, gel, ordres, récupération
         run: |

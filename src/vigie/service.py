@@ -153,7 +153,10 @@ class ServiceGuard:
     @property
     def errors(self) -> list[str]:
         if not self.state.get("actif") or time.time() - self.state.get("ts", 0) > SILENT_S:
-            return ["La protection renforcée est arrêtée. Redémarrez l'ordinateur ; si ce message revient, réactivez-la."]
+            try:
+                return [(self.data / "erreur.txt").read_text(encoding="utf-8")]
+            except OSError:
+                return ["La protection renforcée est arrêtée. Redémarrez l'ordinateur ; si ce message revient, réactivez-la."]
         return []
 
     def stats(self) -> tuple[int, int]:
