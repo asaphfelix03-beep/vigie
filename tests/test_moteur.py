@@ -209,7 +209,8 @@ def test_same_alerts(tmp_path: Path, scenario: dict):
 def test_trap_file_is_critical(tmp_path: Path):
     trap = tmp_path / "Piege.docx"
     trap.write_bytes(b"x")
-    ev = {"ts": 1.0, "op": "write", "path": str(trap).upper(), "pid": 4}
+    # Sous Windows, la casse ne compte pas : le piège est reconnu même écrit en majuscules.
+    ev = {"ts": 1.0, "op": "write", "path": str(trap).upper() if os.name == "nt" else str(trap), "pid": 4}
     with Moteur("flux") as m:
         m.ask({"pieges": [str(trap)]})
         assert m.ask({**ev, "op": "read"}) is None
