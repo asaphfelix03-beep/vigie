@@ -1,0 +1,72 @@
+name: paquets
+
+# Une étiquette v* construit l'application pour Windows, Linux et macOS, puis l'ajoute à sa release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  construire:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            nom: Vigie-windows.zip
+          - os: ubuntu-22.04
+            nom: Vigie-linux.tar.gz
+          - os: macos-latest
+            nom: Vigie-macos.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Application
+        shell: bash
+        run: |
+          pip install -e ".[exe]"
+          pyinstaller --noconfirm --clean --onedir --windowed --name Vigie \
+            --exclude-module sklearn --exclude-module scipy --exclude-module PIL --exclude-module cryptography \
+            --exclude-module pytest --exclude-module pandas --exclude-module matplotlib \
+            --specpath build --paths src lanceur.py
+      - uses: dtolnay/rust-toolchain@stable
+        if: runner.os == 'Windows'
+      - name: Service de protection renforcée (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cargo build --release --manifest-path service/Cargo.toml
+          cp service/target/release/vigie-service.exe dist/Vigie/
+      - name: Archive
+        shell: bash
+        run: |
+          cd dist
+          case "${{ runner.os }}" in
+            Windows) 7z a -tzip "../${{ matrix.nom }}" Vigie > /dev/null ;;
+            Linux) tar czf "../${{ matrix.nom }}" Vigie ;;
+            macOS) ditto -c -k --keepParent Vigie.app "../${{ matrix.nom }}" ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.nom }}
+          path: ${{ matrix.nom }}
+
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Ajouter à la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Vigie-* > SHA256SUMS.txt
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --prerelease --title "Vigie $GITHUB_REF_NAME" --notes "Voir le README."
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber Vigie-* SHA256SUMS.txt

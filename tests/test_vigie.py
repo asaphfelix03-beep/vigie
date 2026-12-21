@@ -345,11 +345,13 @@ def test_tar_zlib_and_windows_patches_are_recognised(tmp_path: Path):
 
 def test_app_module_loads():
     """L'application n'est pas lancée par les tests : au moins, son code doit se charger."""
+    pytest.importorskip("tkinter")
     import vigie.app  # noqa: F401
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Linux et macOS")
 def test_autostart_and_folders_outside_windows(tmp_path: Path, monkeypatch):
+    pytest.importorskip("tkinter")
     from vigie import app
     from vigie.guard import folder_problem
 

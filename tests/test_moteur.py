@@ -31,7 +31,7 @@ from vigie.workloads import WORKLOADS, run_workload
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = Path(os.environ.get("VIGIE_MOTEUR") or
-              Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "moteur" / "target") / "release" / "vigie-moteur.exe")
+              Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "moteur" / "target") / "release" / ("vigie-moteur" + (".exe" if os.name == "nt" else "")))
 pytestmark = pytest.mark.skipif(not BINARY.exists(), reason="moteur Rust non compilé")
 
 

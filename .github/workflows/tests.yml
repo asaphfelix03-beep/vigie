@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+    branches: [vigie-2, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Moteur Rust
+        run: |
+          cargo build --release --manifest-path moteur/Cargo.toml
+          cargo test --release --manifest-path moteur/Cargo.toml
+      - name: Service Windows
+        if: runner.os == 'Windows'
+        run: cargo test --manifest-path service/Cargo.toml
+      - name: Tests Python (dont la parité avec le moteur Rust)
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/moteur/target
+        run: |
+          pip install -e ".[dev]"
+          python -m pytest -q
