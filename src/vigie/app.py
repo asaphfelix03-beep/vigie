@@ -142,6 +142,7 @@ class App(tk.Tk):
         self.busy = False
 
         self.title("Vigie")
+        self.iconphoto(True, tk.PhotoImage(master=self, file=Path(__file__).with_name("icone.png")))
         self.configure(bg=BG)
         self.minsize(640, 560)
         self.protocol("WM_DELETE_WINDOW", self._close)

@@ -6,6 +6,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 & .venv\Scripts\pip install --quiet -e ".[exe]"
 & .venv\Scripts\pyinstaller --noconfirm --clean --onedir --windowed --name Vigie `
+    --icon "$PWD\icones\vigie.ico" --add-data "$PWD\src\vigie\icone.png:vigie" `
     --exclude-module sklearn --exclude-module scipy --exclude-module PIL --exclude-module cryptography `
     --exclude-module pytest --exclude-module pandas --exclude-module matplotlib `
     --specpath build --paths src lanceur.py

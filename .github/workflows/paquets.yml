@@ -39,12 +39,14 @@ jobs:
           # est souvent supprimé à tort par les antivirus.
           if [ "${{ runner.os }}" = Windows ]; then
             PYINSTALLER_COMPILE_BOOTLOADER=1 pip install --force-reinstall --no-deps --no-binary pyinstaller "pyinstaller>=6"
-            service=()
+            service=() icone=vigie.ico
           else
             # Dans le paquet dès sa construction : ajouté ensuite, il casserait la signature de l'application macOS.
-            service=(--add-binary "$PWD/service/target/release/vigie-service:.")
+            service=(--add-binary "$PWD/service/target/release/vigie-service:.") icone=vigie.icns
           fi
+          racine=$(python -c "import os; print(os.getcwd())")  # chemin Windows sous Windows
           pyinstaller --noconfirm --clean --onedir --windowed --name Vigie \
+            --icon "$racine/icones/$icone" --add-data "$racine/src/vigie/icone.png:vigie" \
             --exclude-module sklearn --exclude-module scipy --exclude-module PIL --exclude-module cryptography \
             --exclude-module pytest --exclude-module pandas --exclude-module matplotlib \
             ${service[@]+"${service[@]}"} --specpath build --paths src lanceur.py
