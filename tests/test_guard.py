@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import shlex
 import subprocess
 import sys
 import time
@@ -217,3 +219,30 @@ def test_service_copies_are_read_back(tmp_path: Path):
     (data / "etat.json").write_text(json.dumps(state), encoding="utf-8")
     sg.refresh()
     assert sg.errors and len(seen) == 1  # une alerte n'est annoncée qu'une fois
+
+
+def test_admin_command_outside_windows(monkeypatch, tmp_path: Path):
+    """Un nom de dossier ne doit jamais pouvoir ajouter une commande à celle lancée en administrateur."""
+    from vigie import service
+
+    exe = tmp_path / "vigie-service"
+    exe.touch()
+    seen = []
+
+    def run(cmd, **_):
+        seen.append(cmd)
+        return subprocess.CompletedProcess(cmd, *answer)
+
+    monkeypatch.setattr(service, "binary", lambda: exe)
+    monkeypatch.setattr(service.subprocess, "run", run)
+    folder = 'Mes "docs"; echo $HOME \\'
+    monkeypatch.setattr(service.sys, "platform", "linux")
+    for answer, expected in (((0, "", ""), "ok"), ((126, "", ""), "refusé"), ((1, "", "trop vieux\n"), "trop vieux")):
+        assert service.run_as_admin("installer", folder) == expected
+        assert seen[-1] == ["pkexec", str(exe), "installer", folder]
+    monkeypatch.setattr(service.sys, "platform", "darwin")
+    for answer, expected in (((0, "", ""), "ok"), ((1, "", "User canceled. (-128)"), "refusé")):
+        assert service.run_as_admin("installer", folder) == expected
+        script = seen[-1][2].removeprefix('do shell script "').removesuffix('" with administrator privileges')
+        text = re.sub(r"\\(.)", r"\1", script)  # ce qu'AppleScript transmet au shell
+        assert shlex.split(text) == [str(exe), "installer", folder]

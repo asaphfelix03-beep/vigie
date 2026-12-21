@@ -1,6 +1,6 @@
 [package]
 name = "vigie-moteur"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.4"
 edition = "2024"
 license = "MIT"
 description = "Moteur de détection de rançongiciel de Vigie : validité du format, bloc par bloc, avant/après"

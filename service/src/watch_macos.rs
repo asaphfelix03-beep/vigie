@@ -9,6 +9,7 @@ use crate::vault::now;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::io::{self, BufRead, BufReader, Read};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -30,6 +31,8 @@ pub fn listen(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
+        // Il passe sous silence les programmes de son propre groupe : qu'il y soit seul.
+        .process_group(0)
         .spawn()
         .map_err(|e| io::Error::new(e.kind(), format!("macOS 13 ou plus récent est nécessaire ({e})")))?;
     let mut tracker = Tracker::new(roots, vec![std::process::id(), logger.id()]);

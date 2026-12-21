@@ -234,7 +234,7 @@ def installation(exe: str, base: Path) -> dict:
         p = attack(docs[1])
         assert admin("terminer") == 0 and wait(lambda: p.poll() is not None, 5) and p.returncode == -9, "arrêt définitif"
         assert admin("fini") == 0 and wait(lambda: state(service.DATA).get("alerte", 1) is None, 5), "fin de l'attaque"
-        out["ordres"] = "ok"
+        out["ordres"], out["perdus"] = "ok", state(service.DATA).get("perdus")
     finally:
         assert admin("desinstaller", "--copies") == 0
     assert not service.PROGRAM.exists() and not service.DATA.exists()

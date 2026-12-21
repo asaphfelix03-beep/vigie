@@ -1,6 +1,6 @@
 [package]
 name = "vigie-service"
-version = "2.0.0-alpha.1"
+version = "2.0.0-alpha.4"
 edition = "2024"
 license = "MIT"
 description = "Service de Vigie : surveille, gèle le programme attaquant, garde des copies hors de sa portée"

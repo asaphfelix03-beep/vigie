@@ -14,6 +14,7 @@ import os
 import shutil
 import sqlite3
 import stat
+import sys
 import threading
 import time
 from pathlib import Path
@@ -25,11 +26,14 @@ DAY = 86400.0
 GONE_KEPT = 7 * DAY  # un fichier supprimé reste récupérable au moins ce temps
 # Fichier « en ligne seulement » (OneDrive...) : le lire déclencherait son téléchargement.
 _CLOUD_ONLY = 0x1000 | 0x40000 | 0x400000
+_ICLOUD_ONLY = 0x40000000  # SF_DATALESS, macOS
 
 
 def is_cloud_only(path: str | Path) -> bool:
     try:
-        return bool(getattr(os.stat(path), "st_file_attributes", 0) & _CLOUD_ONLY)
+        st = os.stat(path)
+        return bool(getattr(st, "st_file_attributes", 0) & _CLOUD_ONLY
+                    or sys.platform == "darwin" and st.st_flags & _ICLOUD_ONLY)
     except OSError:
         return False
 
