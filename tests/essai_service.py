@@ -123,7 +123,13 @@ def ask(work: Path, *args: str, stop: Path | None = None) -> Path:
 
 
 def done(answer: Path, seconds: float = 600) -> int | None:
-    code = wait(lambda: answer.exists() and answer.read_text(encoding="utf-8-sig").strip(), seconds)
+    def read():
+        try:
+            return answer.read_text(encoding="utf-8-sig").strip()
+        except OSError:  # pas encore écrit, ou encore ouvert par le lanceur
+            return None
+
+    code = wait(read, seconds)
     return None if code is None else int(code)
 
 
@@ -195,7 +201,11 @@ def installation(exe: str, base: Path) -> dict:
         return subprocess.run(["ps", "-o", "stat=", "-p", str(p.pid)], capture_output=True, text=True).stdout.startswith("T")
 
     out: dict = {"scenario": "installation"}
-    assert admin("installer", "--uid", str(os.getuid()), *map(str, docs)) == 0, "installation"
+    if os.environ.get("VIGIE_PKEXEC"):  # comme le bouton de l'application, sans la fenêtre du mot de passe
+        service.binary = lambda: Path(exe).resolve()
+        assert (r := service.install([str(d) for d in docs])) == "ok", r
+    else:
+        assert admin("installer", "--uid", str(os.getuid()), *map(str, docs)) == 0, "installation"
     try:
         assert service.installed()
         if sys.platform == "darwin" and (refused := service.ServiceGuard(lambda a: None).errors):

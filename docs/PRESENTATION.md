@@ -28,7 +28,7 @@
   récupération.
 - En secours, la démo en console : `vigie demo --mode intermittent`.
 - Répéter la démo une fois avant la présentation, et garder une capture d'écran en secours.
-- Dire que, sans droits administrateur, Windows n'indique pas quel programme écrit : l'application
+- Dire que, sans droits administrateur, le système n'indique pas quel programme écrit : l'application
   seule alerte et récupère. Avec la protection renforcée (service installé avant la présentation), le
   simulateur est gelé et la fenêtre propose « Arrêter définitivement ce programme ». Désinstaller le
   service après la démo, ou garder le bac à sable comme seul dossier protégé.

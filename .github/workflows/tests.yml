@@ -62,6 +62,13 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           sudo chmod 755 /usr/local/bin  # ouvert à tous sur les machines Ubuntu de GitHub
+          if [ "${{ matrix.os }}" = ubuntu-latest ]; then
+            sudo apt-get install -y -qq pkexec polkitd > /dev/null
+            echo 'polkit.addRule(function(a, s) { if (s.user == "runner") return polkit.Result.YES; });' \
+              | sudo tee /etc/polkit-1/rules.d/00-essai.rules
+            sudo systemctl restart polkit
+            export VIGIE_PKEXEC=1
+          fi
           python tests/essai_service.py service/target/release/vigie-service ~/essai installation
       - if: failure() && runner.os != 'Windows'
         run: sudo journalctl -u vigie --no-pager | tail -40 || sudo sh -c 'tail -40 "/Library/Application Support/Vigie/donnees/"*.txt'

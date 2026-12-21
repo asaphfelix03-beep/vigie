@@ -41,20 +41,23 @@ conçu pour être inutilisable comme arme et sûr même en cas de mauvaise manip
 - **Pas de fausse sécurité** : la fenêtre rappelle que Vigie ne remplace ni un antivirus, ni une
   sauvegarde débranchée.
 
-## Protection renforcée (service Windows)
+## Protection renforcée (le service)
 
-- **Droits élevés, surface réduite** : le service tourne en LocalSystem, car geler un programme et
-  lire le journal ETW du noyau l'exigent. Tout le code `unsafe` tient dans `service/src/win.rs` ;
-  le reste du code Rust l'interdit.
+- **Droits élevés, surface réduite** : le service tourne avec les droits du système (LocalSystem,
+  root), car geler un programme et voir qui écrit l'exigent. Tout le code `unsafe` tient dans
+  `service/src/win.rs` et `unix.rs` ; le reste du code Rust l'interdit. Sous Linux, systemd lui retire
+  le réseau, les droits inutiles et toute écriture hors de ses copies.
 - **Personne d'autre ne commande le service** : seul un administrateur peut l'arrêter ou lui envoyer
   un ordre (« C'était moi », « Arrêter », « J'ai terminé »). L'application lit son état, sans plus.
-- **Copies réservées** : `C:\Program Files\Vigie\donnees` est lisible par l'utilisateur, modifiable
-  seulement par SYSTEM et les administrateurs. Les copies ne sont pas chiffrées.
+- **Copies réservées** : leur dossier est lisible par l'utilisateur, modifiable seulement par le
+  système et les administrateurs. Les copies ne sont pas chiffrées. Sous Linux et macOS, un fichier que
+  l'utilisateur ne pourrait pas lire lui-même (lien vers `/etc/shadow`, par exemple) n'est jamais copié,
+  et un dossier appartenant à quelqu'un d'autre est refusé.
 - **Jamais de PID deviné** : le service ne gèle que l'auteur sûr d'une écriture, ou un auteur vu sur
   au moins 3 fichiers suspects. Le noyau, les processus critiques, les programmes système protégés
   et `explorer.exe` ne sont jamais gelés. Un gel se défait en un clic.
 - **Désinstallation** : « désactiver » retire le service et garde les copies déjà faites. Pour les
-  effacer aussi : `vigie-service.exe desinstaller --copies`, en administrateur.
+  effacer aussi : `vigie-service desinstaller --copies`, en administrateur.
 - `tests/essai_service.py` lance un **lanceur administrateur d'essai** qui exécute le service à la
   demande pendant 2 heures au plus. Il sert aux mesures ; il ne fait pas partie du produit.
 

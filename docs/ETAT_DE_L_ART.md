@@ -136,7 +136,7 @@ plus haut. L'apport de Vigie n'est pas là. Il tient en trois points :
   par façon de chiffrer, sur de vrais fichiers (Govdocs1, NapierOne) ;
 - des **contournements mesurés sur un vrai Windows** et corrigés : projection en mémoire, renommage
   avant lecture, noms courts 8.3, fichiers jamais refermés, attaque répartie (voir
-  [ARCHITECTURE](ARCHITECTURE.md#service-windows--protection-renforcée-version-2)) ;
+  [ARCHITECTURE](ARCHITECTURE.md#service--protection-renforcée-version-2)) ;
 - un outil **gratuit, local et en français courant**, utilisable sans connaissance technique.
 
 ## 4. Ce que Vigie ne prétend pas résoudre

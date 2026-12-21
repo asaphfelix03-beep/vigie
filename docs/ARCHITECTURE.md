@@ -56,8 +56,8 @@ flowchart LR
 
 ## Moteur Rust (version 2)
 
-`moteur/` réécrit l'analyse de contenu, les règles et la corrélation, en vue d'un service Windows
-permanent. La forêt aléatoire n'est pas reprise. Le service Windows (ci-dessous) l'utilise ; l'application
+`moteur/` réécrit l'analyse de contenu, les règles et la corrélation, en vue d'un service
+permanent. La forêt aléatoire n'est pas reprise. Le service (ci-dessous) l'utilise ; l'application
 sans droits garde le moteur Python.
 
 Il ne détecte pas mieux : il rend **les mêmes verdicts**. Il lit les mêmes blocs que la version Python
@@ -79,27 +79,43 @@ fichier et chaque événement. Le 20 décembre 2026 :
 Sûreté : `unsafe` interdit dans ce code, débordements contrôlés, lectures et décompressions bornées ;
 une panique d'un décodeur tiers vaut « non vérifiable » et n'arrête pas la surveillance.
 
-## Service Windows : protection renforcée (version 2)
+## Service : protection renforcée (version 2)
 
-`service/` est un service Windows en Rust (`vigie-service.exe`, compte LocalSystem). Il s'installe
+`service/` est un service en Rust, lancé avec les droits administrateur au démarrage. Il s'installe
 depuis l'application (« Activer la protection renforcée… », une demande d'administrateur) et fait ce
 que l'application sans droits ne peut pas faire : **savoir quel programme écrit, et le geler**.
 
 ```mermaid
 flowchart LR
-    ETW["ETW Kernel-File<br/>écritures, renommages,<br/>suppressions, fermetures"] --> TR["watch.rs<br/>qui a écrit quoi"]
+    ETW["ETW, fanotify ou eslogger<br/>écritures, renommages,<br/>suppressions, fermetures"] --> TR["watch.rs<br/>qui a écrit quoi"]
     TR --> G["guard.rs<br/>moteur Rust, un acteur global"]
-    G -->|auteurs sûrs| GEL["Gel (NtSuspendProcess)"]
+    G -->|auteurs sûrs| GEL["Gel du programme"]
     G -->|version saine| C["vault.rs<br/>copies réservées au service"]
     G --> E["etat.json"]
     E --> APP["Application<br/>(lecture seule)"]
-    APP -->|ordres 128-130,<br/>administrateur| G
+    APP -->|ordres,<br/>administrateur| G
 ```
+
+Le gardien et les copies sont les mêmes partout. Trois modules changent selon le système, avec la même
+interface :
+
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Qui écrit quoi (`watch*.rs`) | ETW Kernel-File | fanotify, disque entier, dossier et nom compris (Linux 5.17) | `eslogger`, fourni par Apple (macOS 13) |
+| Gel, relance, arrêt (`win.rs`, `unix.rs`) | NtSuspendProcess | SIGSTOP, SIGCONT, SIGKILL | idem |
+| Service (`setup*.rs`) | gestionnaire de services | systemd, disque en lecture seule sauf les copies, sans réseau | launchd |
+| Copies | `C:\Program Files\Vigie\donnees` | `/var/lib/vigie` | `/Library/Application Support/Vigie/donnees` |
+| Ordres | codes 128 à 130 du gestionnaire | fichier `ordre` dans le dossier des copies | idem |
+
+Sous macOS, Apple réserve Endpoint Security aux éditeurs agréés : passer par son outil `eslogger` évite
+cet agrément, au prix d'une autorisation « Accès complet au disque » donnée à la main.
+
+Détail des modules, tels qu'ils sont sous Windows :
 
 | Module | Rôle | Décision clé |
 |---|---|---|
 | `win.rs` | Seul code `unsafe` : session ETW, processus, chemins | Vidage des tampons ETW toutes les 20 ms : délai médian mesuré de 35 ms entre l'écriture et le verdict |
-| `watch.rs` | Relie chaque écriture à son processus et à son fichier | Juge à la **fermeture** du fichier ; un fichier jamais fermé est jugé 2 s après sa dernière écriture ; noms courts 8.3 résolus |
+| `watch.rs` | Relie chaque écriture à son processus et à son fichier | Juge à la **fermeture** du fichier ; un fichier jamais fermé est jugé 2 s après sa première écriture ; noms courts 8.3 résolus |
 | `guard.rs` | Corrélation, gel, ordres, état | Un **seul acteur global** : quatre processus qui se partagent l'attaque comptent ensemble. Ne gèle que l'auteur **sûr** d'une écriture jugée suspecte, ou un auteur déduit sur au moins 3 fichiers |
 | `vault.rs` | Copies de secours | Dans `C:\Program Files\Vigie\donnees`, que l'utilisateur ne peut que lire : un rançongiciel sans droits administrateur ne peut ni les chiffrer ni les effacer |
 | `setup.rs` | Installation, désinstallation, ordres | Dossiers refusés : racine d'un disque, Windows, Program Files, réseau. Seul un administrateur peut arrêter le service ou lui donner un ordre |
@@ -116,7 +132,11 @@ Ce que les essais réels ont appris, et que le capteur de la version 1 aurait ma
 
 Le gel est **réversible** : « C'était moi » relance le programme, « Arrêter définitivement » le
 termine. Ne sont jamais gelés : le noyau (PID 0 et 4), le service lui-même, les processus critiques,
-les programmes système de `System32` de la liste protégée et `explorer.exe`.
+les programmes système de `System32` de la liste protégée et `explorer.exe`. Sous Linux : le premier
+programme, le noyau, systemd, le bureau et l'ouverture de session, reconnus au fichier lui-même et pas
+seulement à son chemin (un espace isolé peut imiter n'importe quel chemin). Sous macOS : les dossiers
+système qu'aucun administrateur ne peut modifier. Bash, Python et les autres interpréteurs restent
+gelables partout.
 
 ## Caractéristiques de contenu
 

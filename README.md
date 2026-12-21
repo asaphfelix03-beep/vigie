@@ -20,9 +20,9 @@ fichiers touchés.
 
 > **In English.** Vigie is an open-source ransomware detector for home users (Windows, Linux,
 > macOS). Instead of flagging "random-looking" files (high entropy), it checks whether each file is
-> **still a valid file of its format**, block by block, and compares it with its previous state. On
-> Windows, an optional service (Rust, ETW) **freezes the process that encrypts** and keeps backup
-> copies out of its reach. Measured on real ransomware output (NapierOne, 30 families): 97.9 % of
+> **still a valid file of its format**, block by block, and compares it with its previous state. An
+> optional service (Rust; ETW on Windows, fanotify on Linux, Endpoint Security through `eslogger` on
+> macOS) **freezes the process that encrypts** and keeps backup copies out of its reach. Measured on real ransomware output (NapierOne, 30 families): 97.9 % of
 > encrypted files recognised without the original, 0.3 % false positives on unseen healthy files.
 > Every rule is readable, every error rate is published, and the bypasses found on a real Windows
 > (memory-mapped writes that emit no write event, rename before read, 8.3 short names) are
@@ -36,8 +36,9 @@ Téléchargez la dernière version dans la page
 | Système | Fichier | Lancer | Protection renforcée (gel du programme) |
 |---|---|---|---|
 | Windows 10 et 11 | `Vigie-windows.zip` | décompresser, double-cliquer sur `Vigie.exe` | oui |
-| Linux (x86-64) | `Vigie-linux.tar.gz` | `tar xzf Vigie-linux.tar.gz && ./Vigie/Vigie` | pas encore |
-| macOS | `Vigie-macos.zip` | décompresser, puis clic droit sur `Vigie`, « Ouvrir » | pas encore |
+| Linux (x86-64) | `Vigie-linux.tar.gz` | `tar xzf Vigie-linux.tar.gz && ./Vigie/Vigie` | oui, avec systemd et Linux 5.17 ou plus récent |
+| macOS, puce Apple | `Vigie-macos.zip` | décompresser, puis clic droit sur `Vigie`, « Ouvrir » | oui, macOS 13 ou plus récent, une autorisation à donner |
+| macOS, Intel | `Vigie-macos-intel.zip` | idem | idem |
 
 Les programmes ne sont pas signés : Windows affiche « Éditeur inconnu », macOS demande une
 confirmation au premier lancement. Certains antivirus mettent de côté un programme nouveau et non
@@ -50,9 +51,11 @@ signalez le faux positif à l'éditeur de l'antivirus si le blocage persiste. De
 
 1. Cliquez sur « Protéger Documents, Images et Bureau », ou choisissez un dossier.
 2. Cochez « Lancer Vigie à l'ouverture de session ».
-3. Sous Windows, conseillé si vous pouvez obtenir les droits administrateur une fois : cliquez sur
+3. Conseillé si vous pouvez obtenir les droits administrateur une fois : cliquez sur
    « Activer la protection renforcée… ». Vigie **gèle alors le programme qui chiffre**, et ses
-   copies de secours deviennent inaccessibles aux programmes sans droits administrateur.
+   copies de secours ne peuvent plus être modifiées sans droits administrateur. Sous macOS, il reste
+   à ajouter `vigie-service` dans Réglages Système, Confidentialité et sécurité, Accès complet au
+   disque : Vigie ouvre la page et montre le fichier.
 
 | Si… | Vigie… |
 |---|---|
@@ -70,8 +73,6 @@ signalez le faux positif à l'éditeur de l'antivirus si le blocage persiste. De
   disque **débranché**.
 - Ne sont pas copiés : les fichiers de plus de 200 Mo et ceux qui sont « en ligne seulement »
   (OneDrive). Les copies occupent 20 Go au plus et laissent toujours 5 Go libres.
-- Sous Linux et macOS, Vigie alerte et récupère, mais ne sait pas encore quel programme écrit : il
-  ne peut pas le geler.
 - Ce n'est pas un produit certifié : le code et les mesures sont publics pour être vérifiés.
 
 ## Ce qui le distingue
@@ -132,9 +133,9 @@ contenu. Tableaux complets : [results/BENCHMARK.md](results/BENCHMARK.md).
 trois modes sur six ; Vigie reste au-dessus de 95 %. Les règles explicables décident donc, et l'IA
 n'intervient que si l'état antérieur du fichier est inconnu.
 
-### Protection renforcée : le service Windows
+### Protection renforcée : le service
 
-Essai réel sur ce PC (Windows 11), service lancé en administrateur, 150 fichiers par scénario. Notre
+Essai réel sur un PC sous Windows 11, service lancé en administrateur, 150 fichiers par scénario. Notre
 rançongiciel simulé chiffre environ un fichier par milliseconde, bien plus vite que la plupart des
 vrais. Délai médian entre l'écriture et le verdict : 35 ms ; aucun événement perdu.
 
@@ -152,6 +153,26 @@ vrais. Délai médian entre l'écriture et le verdict : 35 ms ; aucun événemen
 Installé pour de vrai : programme gelé après 11 fichiers, les 12 fichiers touchés récupérés, aucun
 échec. Un compte sans droits administrateur n'a pu ni arrêter le service, ni lui donner d'ordre, ni
 modifier ses copies.
+
+Mêmes attaques sur des machines neuves, à chaque modification du code (GitHub Actions, tâche `gel`).
+Le programme attaquant y est lancé par un compte ordinaire, le service par l'administrateur. Fichiers
+touchés sur 150 avant le gel :
+
+| Façon de chiffrer | Linux | macOS | Windows |
+|---|---|---|---|
+| Sur place | 3 | 11 | 47 |
+| Copie chiffrée, puis original supprimé | 12 | 22 | 49 |
+| Fichier temporaire qui remplace l'original | 3 | 30 | 38 |
+| Projection en mémoire | 36 | 14 | 150 |
+| Fichiers jamais refermés | 150 | 150 | 150 |
+| Attaque partagée entre 4 programmes | 60 | 150 | 150 |
+| Usage normal (contrôle) | aucun gel | aucun gel | aucun gel |
+
+Tous les programmes attaquants ont été gelés, aucun autre. Un seul passage par case : ces nombres
+varient d'un essai à l'autre, car l'attaque traite 150 fichiers en une fraction de seconde. Après une
+installation réelle, tous les fichiers touchés ont été récupérés sous Linux et macOS. Les Mac de GitHub
+n'exigent pas l'autorisation « Accès complet au disque » : cette étape n'a pas encore été essayée sur le
+Mac d'un particulier.
 
 ## Pour les développeurs
 
@@ -177,7 +198,7 @@ vigie watch C:\Donnees --honeyfiles --sensor etw --response suspend  # administr
 
 `--honeyfiles` crée des fichiers-pièges dans le dossier surveillé.
 
-Le moteur de la version 2, en Rust, est dans `moteur/` ; le service Windows qui l'utilise, dans
+Le moteur de la version 2, en Rust, est dans `moteur/` ; le service qui l'utilise, dans
 `service/` (`cargo test` ; essai réel en administrateur : `tests/essai_service.py`) :
 
 ```powershell
@@ -207,14 +228,18 @@ accent : donner alors un dossier sans accent dans la variable `CARGO_TARGET_DIR`
   structure.
 - **Feuilles de style et SVG remplis de Base64** : 3 sur 977 accusés à tort sans l'original.
 - **Sans la protection renforcée, l'application alerte mais n'arrête pas le programme** : sans droits
-  administrateur, Windows ne dit pas lequel écrit. En essai, 13 à 25 fichiers sur 60 étaient déjà
+  administrateur, le système ne dit pas lequel écrit. En essai, 13 à 25 fichiers sur 60 étaient déjà
   touchés quand la fenêtre s'est affichée. Tous sont récupérables tant que les copies sont intactes.
 - **Le service gèle après coup, il ne bloque pas l'écriture** : il faudrait un pilote noyau signé.
-  Une attaque très rapide, ou répartie sur de nombreux programmes, touche des dizaines de fichiers
-  avant le gel ; les copies de secours servent alors.
+  Une attaque très rapide, répartie sur de nombreux programmes, ou qui ne referme pas ses fichiers
+  en touche des dizaines avant le gel ; les copies de secours servent alors.
 - **Un attaquant administrateur** peut arrêter le service et effacer ses copies. Un seul
   utilisateur par PC est prévu. Sur un partage réseau, l'écriture vient du service SMB : alerte
   possible, gel impossible.
+- **Un script qui lance un programme par fichier** (par exemple `openssl` en boucle) échappe au gel :
+  chaque programme a fini avant d'être jugé. L'alerte et les copies de secours fonctionnent.
+- **Linux** : pas de protection renforcée sans systemd, ni sur certains disques (NFS, eCryptfs, et
+  Btrfs avant Linux 6.8). L'installation le dit et ne change rien.
 - **Contournements connus** : recalculer les CRC d'un PNG, ranger le chiffré dans un 7z ou un RAR,
   répartir l'attaque sur de nombreux processus (pour la surveillance par processus).
 - **Données sans format connu, déjà aléatoires** : leur chiffrement est indiscernable d'une
