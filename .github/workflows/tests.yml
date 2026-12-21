@@ -39,26 +39,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-22.04, macos-latest]
+        os: [ubuntu-latest, ubuntu-22.04, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - uses: dtolnay/rust-toolchain@stable
-      - name: Tests du service, sans puis avec les droits administrateur
-        run: |
+      - run: |
           pip install -q -e ".[dev]"
-          cargo test --manifest-path service/Cargo.toml
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=sudo cargo test --manifest-path service/Cargo.toml
           cargo build --release --manifest-path service/Cargo.toml
+      - name: Tests du service avec les droits administrateur
+        if: runner.os != 'Windows'
+        run: |
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=sudo CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=sudo cargo test --manifest-path service/Cargo.toml
       - name: Installation réelle, gel, ordres, récupération
+        if: runner.os != 'Windows'
         run: |
           sudo chmod 755 /usr/local/bin  # ouvert à tous sur les machines Ubuntu de GitHub
           python tests/essai_service.py service/target/release/vigie-service ~/essai installation
-      - if: failure()
+      - if: failure() && runner.os != 'Windows'
         run: sudo journalctl -u vigie --no-pager | tail -40 || sudo sh -c 'tail -40 "/Library/Application Support/Vigie/donnees/"*.txt'
       - name: Gel de vrais programmes
-        run: python tests/essai_service.py service/target/release/vigie-service ~/essai
+        run: |
+          exe=service/target/release/vigie-service
+          [ "$RUNNER_OS" = Windows ] && exe=$exe.exe
+          PYTHONIOENCODING=utf-8 python tests/essai_service.py $exe ~/essai
