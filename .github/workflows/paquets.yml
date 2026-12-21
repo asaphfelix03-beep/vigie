@@ -20,12 +20,17 @@ jobs:
             nom: Vigie-linux.tar.gz
           - os: macos-latest
             nom: Vigie-macos.zip
+          - os: macos-15-intel
+            nom: Vigie-macos-intel.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Service de protection renforcée
+        run: cargo build --release --manifest-path service/Cargo.toml
       - name: Application
         shell: bash
         run: |
@@ -34,19 +39,20 @@ jobs:
           # est souvent supprimé à tort par les antivirus.
           if [ "${{ runner.os }}" = Windows ]; then
             PYINSTALLER_COMPILE_BOOTLOADER=1 pip install --force-reinstall --no-deps --no-binary pyinstaller "pyinstaller>=6"
+            service=()
+          else
+            # Dans le paquet dès sa construction : ajouté ensuite, il casserait la signature de l'application macOS.
+            service=(--add-binary "$PWD/service/target/release/vigie-service:.")
           fi
           pyinstaller --noconfirm --clean --onedir --windowed --name Vigie \
             --exclude-module sklearn --exclude-module scipy --exclude-module PIL --exclude-module cryptography \
             --exclude-module pytest --exclude-module pandas --exclude-module matplotlib \
-            --specpath build --paths src lanceur.py
-      - uses: dtolnay/rust-toolchain@stable
-        if: runner.os == 'Windows'
-      - name: Service de protection renforcée (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          cargo build --release --manifest-path service/Cargo.toml
-          cp service/target/release/vigie-service.exe dist/Vigie/
+            ${service[@]+"${service[@]}"} --specpath build --paths src lanceur.py
+          if [ "${{ runner.os }}" = Windows ]; then
+            cp service/target/release/vigie-service.exe dist/Vigie/
+          else
+            find dist -name vigie-service -type f -perm -u+x | grep .
+          fi
       - name: Archive
         shell: bash
         run: |

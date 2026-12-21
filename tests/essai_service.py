@@ -111,7 +111,8 @@ def ask(work: Path, *args: str, stop: Path | None = None) -> Path:
             while p.poll() is None and not (stop and stop.exists()):
                 time.sleep(0.1)
             if p.poll() is None:
-                subprocess.run(["sudo", "-n", "kill", str(p.pid)])  # sudo transmet l'arrêt au service
+                # Le service lui-même : sudo ne transmet pas toujours l'arrêt.
+                subprocess.run(["sudo", "-n", "pkill", "-f", " ".join(args)])
             req.with_suffix(".fait").write_text(str(p.wait()))
 
         threading.Thread(target=follow, daemon=True).start()
