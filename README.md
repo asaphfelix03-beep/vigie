@@ -6,6 +6,16 @@ Un rançongiciel (ransomware) chiffre vos documents et vos photos, puis réclame
 surveille vos dossiers, garde des copies de secours et affiche une alerte claire dès les premiers
 fichiers touchés.
 
+> **In English.** Vigie is an open-source ransomware detector for Windows home users. Instead of
+> flagging "random-looking" files (high entropy), it checks whether each file is **still a valid
+> file of its format**, block by block, and compares it with its previous state. An optional
+> Windows service (Rust, ETW) **freezes the process that encrypts** and keeps backup copies out of
+> its reach. Measured on real ransomware output (NapierOne, 30 families): 97.9 % of encrypted files
+> recognised without the original, 0.3 % false positives on unseen healthy files. Every rule is
+> readable, every error rate is published, and the bypasses found on a real Windows (memory-mapped
+> writes that emit no write event, rename before read, 8.3 short names) are documented. Student
+> project, not a certified product. Interface and docs in French.
+
 ## Pour tout le monde
 
 1. Téléchargez `Vigie.zip` dans la page
