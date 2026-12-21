@@ -10,4 +10,4 @@ Un contournement de la détection (nouvelle façon de chiffrer) peut, lui, être
 ajoutez le mode d'attaque au simulateur et au banc d'essai, comme l'explique
 [docs/SECURITE_ET_ETHIQUE.md](docs/SECURITE_ET_ETHIQUE.md).
 
-Versions suivies : la dernière publiée uniquement. Vigie est un projet d'études, sans garantie.
+Versions suivies : la dernière publiée uniquement. Vigie est fourni sans garantie (voir la licence).

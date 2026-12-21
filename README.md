@@ -1,31 +1,54 @@
 # Vigie
 
-**Vigie prévient quand un programme est en train de bloquer vos fichiers, et vous aide à les récupérer.**
+[![tests](https://github.com/asaphfelix03-beep/vigie/actions/workflows/tests.yml/badge.svg)](https://github.com/asaphfelix03-beep/vigie/actions/workflows/tests.yml)
+[![version](https://img.shields.io/github/v/release/asaphfelix03-beep/vigie?include_prereleases&label=version)](https://github.com/asaphfelix03-beep/vigie/releases)
+![Windows · Linux · macOS](https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0b6bcb)
+[![licence MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+
+**Vigie prévient quand un programme est en train de bloquer vos fichiers, l'arrête, et vous aide à
+les récupérer.** Gratuit, open source, rien n'est envoyé sur Internet.
 
 Un rançongiciel (ransomware) chiffre vos documents et vos photos, puis réclame de l'argent. Vigie
 surveille vos dossiers, garde des copies de secours et affiche une alerte claire dès les premiers
 fichiers touchés.
 
-> **In English.** Vigie is an open-source ransomware detector for Windows home users. Instead of
-> flagging "random-looking" files (high entropy), it checks whether each file is **still a valid
-> file of its format**, block by block, and compares it with its previous state. An optional
-> Windows service (Rust, ETW) **freezes the process that encrypts** and keeps backup copies out of
-> its reach. Measured on real ransomware output (NapierOne, 30 families): 97.9 % of encrypted files
-> recognised without the original, 0.3 % false positives on unseen healthy files. Every rule is
-> readable, every error rate is published, and the bypasses found on a real Windows (memory-mapped
-> writes that emit no write event, rename before read, 8.3 short names) are documented. Student
-> project, not a certified product. Interface and docs in French.
+<p align="center">
+  <img src="docs/images/fenetre.png" width="47%" alt="Fenêtre principale : vos fichiers sont surveillés">
+  &nbsp;
+  <img src="docs/images/alerte.png" width="40%" alt="Alerte : Vigie a arrêté un programme qui bloquait vos fichiers">
+</p>
 
-## Pour tout le monde
+> **In English.** Vigie is an open-source ransomware detector for home users (Windows, Linux,
+> macOS). Instead of flagging "random-looking" files (high entropy), it checks whether each file is
+> **still a valid file of its format**, block by block, and compares it with its previous state. On
+> Windows, an optional service (Rust, ETW) **freezes the process that encrypts** and keeps backup
+> copies out of its reach. Measured on real ransomware output (NapierOne, 30 families): 97.9 % of
+> encrypted files recognised without the original, 0.3 % false positives on unseen healthy files.
+> Every rule is readable, every error rate is published, and the bypasses found on a real Windows
+> (memory-mapped writes that emit no write event, rename before read, 8.3 short names) are
+> documented. Not a certified product. Interface and docs in French.
 
-1. Téléchargez `Vigie.zip` dans la page
-   [Releases](https://github.com/asaphfelix03-beep/vigie/releases) du dépôt. Décompressez-le, puis double-cliquez sur `Vigie.exe`. Rien d'autre à installer, aucun
-   droit administrateur.
-2. Cliquez sur « Protéger Documents, Images et Bureau », ou choisissez un dossier.
-3. Cochez « Lancer Vigie au démarrage de Windows ».
-4. Conseillé, si vous pouvez obtenir les droits administrateur une fois : cliquez sur « Activer la
-   protection renforcée… ». Vigie **gèle alors le programme qui chiffre**, et ses copies de secours
-   deviennent inaccessibles aux programmes sans droits administrateur.
+## Installer
+
+Téléchargez la dernière version dans la page
+[Releases](https://github.com/asaphfelix03-beep/vigie/releases). Python n'est pas nécessaire.
+
+| Système | Fichier | Lancer | Protection renforcée (gel du programme) |
+|---|---|---|---|
+| Windows 10 et 11 | `Vigie-windows.zip` | décompresser, double-cliquer sur `Vigie.exe` | oui |
+| Linux (x86-64) | `Vigie-linux.tar.gz` | `tar xzf Vigie-linux.tar.gz && ./Vigie/Vigie` | pas encore |
+| macOS | `Vigie-macos.zip` | décompresser, puis clic droit sur `Vigie`, « Ouvrir » | pas encore |
+
+Les programmes ne sont pas signés : Windows affiche « Éditeur inconnu », macOS demande une
+confirmation au premier lancement. Depuis les sources, partout : `pip install .` puis `vigie-app`.
+
+## Utiliser
+
+1. Cliquez sur « Protéger Documents, Images et Bureau », ou choisissez un dossier.
+2. Cochez « Lancer Vigie à l'ouverture de session ».
+3. Sous Windows, conseillé si vous pouvez obtenir les droits administrateur une fois : cliquez sur
+   « Activer la protection renforcée… ». Vigie **gèle alors le programme qui chiffre**, et ses
+   copies de secours deviennent inaccessibles aux programmes sans droits administrateur.
 
 | Si… | Vigie… |
 |---|---|
@@ -35,8 +58,6 @@ fichiers touchés.
 | c'était vous | reprend la surveillance après un clic sur « C'était moi » |
 | (protection renforcée) un programme chiffre vos fichiers | le gèle, puis vous propose de l'arrêter définitivement |
 
-Tout reste sur votre ordinateur : Vigie n'envoie rien sur Internet.
-
 **À savoir avant de compter dessus**
 
 - Vigie **ne remplace pas un antivirus** et ne peut pas garantir d'arrêter une attaque.
@@ -45,8 +66,9 @@ Tout reste sur votre ordinateur : Vigie n'envoie rien sur Internet.
   disque **débranché**.
 - Ne sont pas copiés : les fichiers de plus de 200 Mo et ceux qui sont « en ligne seulement »
   (OneDrive). Les copies occupent 20 Go au plus et laissent toujours 5 Go libres.
-- Windows peut afficher « Éditeur inconnu » : le programme n'est pas signé.
-- C'est un projet d'études, pas un produit certifié.
+- Sous Linux et macOS, Vigie alerte et récupère, mais ne sait pas encore quel programme écrit : il
+  ne peut pas le geler.
+- Ce n'est pas un produit certifié : le code et les mesures sont publics pour être vérifiés.
 
 ## Ce qui le distingue
 
@@ -203,4 +225,4 @@ accent : donner alors un dossier sans accent dans la variable `CARGO_TARGET_DIR`
 - [État de l'art et limites comblées](docs/ETAT_DE_L_ART.md)
 - [Architecture et modèle de menace](docs/ARCHITECTURE.md)
 - [Sécurité du simulateur et éthique](docs/SECURITE_ET_ETHIQUE.md)
-- [Guide de soutenance](docs/SOUTENANCE.md)
+- [Présenter Vigie en 15 minutes](docs/PRESENTATION.md)

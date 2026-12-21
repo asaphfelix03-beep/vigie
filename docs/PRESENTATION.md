@@ -1,4 +1,4 @@
-# Guide de soutenance (15 minutes)
+# Présenter Vigie en 15 minutes
 
 ## Message à retenir
 
@@ -27,9 +27,9 @@
 - **Ne pas cliquer sur « Arrêter l'ordinateur »** : le bouton est réel. Répondre « C'était moi » après la
   récupération.
 - En secours, la démo en console : `vigie demo --mode intermittent`.
-- Répéter la démo une fois avant la soutenance, et garder une capture d'écran en secours.
+- Répéter la démo une fois avant la présentation, et garder une capture d'écran en secours.
 - Dire que, sans droits administrateur, Windows n'indique pas quel programme écrit : l'application
-  seule alerte et récupère. Avec la protection renforcée (service installé avant la soutenance), le
+  seule alerte et récupère. Avec la protection renforcée (service installé avant la présentation), le
   simulateur est gelé et la fenêtre propose « Arrêter définitivement ce programme ». Désinstaller le
   service après la démo, ou garder le bac à sable comme seul dossier protégé.
 

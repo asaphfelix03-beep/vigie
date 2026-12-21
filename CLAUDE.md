@@ -1,4 +1,4 @@
-# Vigie : détection de ransomware (projet de fin d'études)
+# Vigie : détection de ransomware (projet personnel, open source)
 
 Python 3.13, venv `.venv`. Docs en français. Code dans `src/vigie`, point d'entrée `cli.py`.
 

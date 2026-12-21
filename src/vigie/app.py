@@ -143,7 +143,6 @@ class App(tk.Tk):
 
         self.title("Vigie")
         self.configure(bg=BG)
-        self.geometry("720x620")
         self.minsize(640, 560)
         self.protocol("WM_DELETE_WINDOW", self._close)
         ttk.Style(self).configure("TCheckbutton", background=BG, font=(FONT, 10))
@@ -205,12 +204,14 @@ class App(tk.Tk):
         self._button(row2, "Vérifier un fichier…", self._check_file).pack(side="left", padx=(0, 10))
         self.recover_btn = self._button(row2, "Récupérer mes fichiers…", self._recover)
         self.recover_btn.pack(side="left")
-        self.strong_btn = self._button(row2, "", self._toggle_service)
+        self.strong_row = tk.Frame(body, bg=BG)  # ligne à part : le libellé est long
+        self.strong_row.pack(fill="x", pady=(10, 0))
+        self.strong_btn = self._button(self.strong_row, "", self._toggle_service)
         self.message = self._label(body, "", 10)
         self.message.pack(fill="x", pady=(14, 0))
 
         foot = tk.Frame(self, bg=BG, padx=24, pady=14)
-        foot.pack(fill="x", side="bottom")
+        foot.pack(fill="x", side="bottom", before=body)  # toujours visible, même fenêtre réduite en hauteur
         self.auto_var = tk.BooleanVar(value=autostart())
         ttk.Checkbutton(foot, text="Lancer Vigie à l'ouverture de session", variable=self.auto_var,
                         command=lambda: self.auto_var.set(autostart(self.auto_var.get()))).pack(anchor="w")
@@ -240,7 +241,7 @@ class App(tk.Tk):
         if self.folders and service.binary():
             self.strong_btn.configure(text="Protection renforcée : désactiver" if service.installed()
                                       else "Activer la protection renforcée…")
-            self.strong_btn.pack(side="left", padx=(10, 0))
+            self.strong_btn.pack(side="left")
 
     def _set_status(self, color, title, text) -> None:
         for w in (self.status, self.status_title, self.status_text):
