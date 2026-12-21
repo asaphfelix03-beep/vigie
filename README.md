@@ -40,7 +40,10 @@ Téléchargez la dernière version dans la page
 | macOS | `Vigie-macos.zip` | décompresser, puis clic droit sur `Vigie`, « Ouvrir » | pas encore |
 
 Les programmes ne sont pas signés : Windows affiche « Éditeur inconnu », macOS demande une
-confirmation au premier lancement. Depuis les sources, partout : `pip install .` puis `vigie-app`.
+confirmation au premier lancement. Un antivirus peut aussi bloquer un programme récent et non signé :
+comparez alors l'empreinte du fichier avec `SHA256SUMS.txt`, publié avec chaque version, et signalez
+le faux positif à l'éditeur de l'antivirus. Depuis les sources, partout : `pip install .` puis
+`vigie-app`.
 
 ## Utiliser
 
