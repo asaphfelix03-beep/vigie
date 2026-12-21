@@ -75,5 +75,8 @@ jobs:
       - name: Gel de vrais programmes
         run: |
           exe=service/target/release/vigie-service
-          [ "$RUNNER_OS" = Windows ] && exe=$exe.exe
+          if [ "$RUNNER_OS" = Windows ]; then
+            exe=$exe.exe
+            trap 'touch ~/essai/fin' EXIT  # ferme le lanceur administrateur
+          fi
           PYTHONIOENCODING=utf-8 python tests/essai_service.py $exe ~/essai
