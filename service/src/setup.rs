@@ -1,16 +1,26 @@
-//! Installation, désinstallation et ordres envoyés au service.
+//! Service Windows : installation, exécution et ordres.
 
-use crate::{NAME, Res, win};
-use serde_json::{Value, json};
+use crate::guard::{Command, Msg};
+use crate::{Res, configured, sys as win, watch_over};
+use serde_json::json;
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use windows_service::service::{
-    ServiceAccess, ServiceAction, ServiceActionType, ServiceErrorControl, ServiceFailureActions,
-    ServiceFailureResetPeriod, ServiceInfo, ServiceStartType, ServiceState, ServiceType, UserEventCode,
+    ServiceAccess, ServiceAction, ServiceActionType, ServiceControl, ServiceControlAccept, ServiceErrorControl,
+    ServiceExitCode, ServiceFailureActions, ServiceFailureResetPeriod, ServiceInfo, ServiceStartType, ServiceState,
+    ServiceStatus, ServiceType, UserEventCode,
 };
+use windows_service::service_control_handler::{self, ServiceControlHandlerResult};
 use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
+use windows_service::{define_windows_service, service_dispatcher};
+
+const NAME: &str = "Vigie";
+/// Ordres envoyés au service ; Windows ne les accepte que d'un administrateur (voir `RIGHTS`).
+const CODES: [(u32, Command); 3] = [(128, Command::Mine), (129, Command::Kill), (130, Command::Over)];
 
 /// Le système et les administrateurs commandent. Les autres peuvent seulement consulter l'état : par
 /// défaut, Windows laisserait tout programme de la session envoyer « C'était moi ».
@@ -23,16 +33,8 @@ fn program_dir() -> Res<PathBuf> {
 
 /// Dans Program Files, où seul un administrateur peut créer un dossier : personne n'a pu le
 /// préparer d'avance, contrairement à ProgramData.
-pub fn data_dir() -> Res<PathBuf> {
+fn data_dir() -> Res<PathBuf> {
     Ok(program_dir()?.join("donnees"))
-}
-
-pub fn configured(data: &Path) -> Res<Vec<PathBuf>> {
-    let config: Value = serde_json::from_slice(&fs::read(data.join("config.json"))?)?;
-    let folders: Vec<&str> = config["dossiers"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-    // Un dossier devenu absent (disque débranché) ne doit pas priver les autres de protection.
-    let there: Vec<&str> = folders.into_iter().filter(|f| Path::new(f).is_dir()).collect();
-    check_folders(&there)
 }
 
 /// Emplacements réels des dossiers, ou la raison pour laquelle ils ne peuvent pas être protégés.
@@ -182,7 +184,8 @@ pub fn uninstall(with_copies: bool) -> Res<()> {
     Ok(())
 }
 
-pub fn order(code: u32) -> Res<()> {
+pub fn order(command: Command) -> Res<()> {
+    let code = CODES.iter().find(|c| c.1 == command).ok_or("ordre inconnu")?.0;
     let sent = open(ServiceAccess::USER_DEFINED_CONTROL).and_then(|s| {
         s.notify(UserEventCode::from_raw(code).map_err(|_| windows_service::Error::LaunchArgumentsNotSupported)?)
     });
@@ -196,6 +199,68 @@ pub fn order(code: u32) -> Res<()> {
         }
         Err(e) => Err(e.into()),
     }
+}
+
+/// Point d'entrée quand Windows lance le service.
+pub fn serve() -> Res<()> {
+    Ok(service_dispatcher::start(NAME, ffi_service_main)?)
+}
+
+define_windows_service!(ffi_service_main, service_main);
+
+fn service_main(_: Vec<OsString>) {
+    if let Err(e) = run() {
+        let _ = std::fs::write(data_dir().unwrap_or_default().join("erreur.txt"), e.to_string());
+    }
+}
+
+fn run() -> Res<()> {
+    // Le gestionnaire doit être déclaré avant que la surveillance existe : il attend son adresse.
+    let target: Arc<Mutex<Option<Sender<Msg>>>> = Arc::default();
+    let to = target.clone();
+    let status = service_control_handler::register(NAME, move |control| {
+        let msg = match control {
+            ServiceControl::Interrogate => return ServiceControlHandlerResult::NoError,
+            ServiceControl::Stop | ServiceControl::Shutdown => Msg::Stop,
+            ServiceControl::UserEvent(code) => match CODES.iter().find(|c| c.0 == code.to_raw()) {
+                Some(&(_, command)) => Msg::Command(command),
+                None => return ServiceControlHandlerResult::NotImplemented,
+            },
+            _ => return ServiceControlHandlerResult::NotImplemented,
+        };
+        if let Ok(guard) = to.lock()
+            && let Some(inbox) = guard.as_ref()
+        {
+            let _ = inbox.send(msg);
+        }
+        ServiceControlHandlerResult::NoError
+    })?;
+    let report = |state, exit_code| {
+        let running = state == ServiceState::Running;
+        status.set_service_status(ServiceStatus {
+            service_type: ServiceType::OWN_PROCESS,
+            current_state: state,
+            controls_accepted: if running {
+                ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN
+            } else {
+                ServiceControlAccept::empty()
+            },
+            exit_code: ServiceExitCode::Win32(exit_code),
+            checkpoint: 0,
+            wait_hint: Duration::from_secs(if running { 0 } else { 30 }),
+            process_id: None,
+        })
+    };
+    let data = data_dir()?;
+    let done = configured(&data).and_then(|folders| {
+        watch_over(folders, &data, None, |inbox| {
+            *target.lock().map_err(|_| "verrou")? = Some(inbox);
+            Ok(report(ServiceState::Running, 0)?)
+        })
+    });
+    // 1066 : erreur propre au service. Windows le relance (voir `install`).
+    report(ServiceState::Stopped, if done.is_ok() { 0 } else { 1066 })?;
+    done
 }
 
 #[cfg(test)]

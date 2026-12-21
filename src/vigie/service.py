@@ -1,4 +1,4 @@
-"""Lien entre l'application et le service Windows (« protection renforcée »).
+"""Lien entre l'application et son service (« protection renforcée »).
 
 L'application lit l'état et les copies du service, elle ne peut pas les modifier. Les ordres passent par
 une commande lancée en administrateur : un programme malveillant de la session ne peut pas dire « C'était
@@ -11,6 +11,7 @@ import ctypes
 import csv
 import json
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -20,21 +21,32 @@ from typing import Callable, Optional
 from .engine import Alert
 from .vault import Vault
 
-PROGRAM = Path(os.environ.get("ProgramW6432") or os.environ.get("ProgramFiles") or r"C:\Program Files") / "Vigie"
-DATA = PROGRAM / "donnees"
+# Mêmes emplacements que service/src/setup.rs et setup_unix.rs.
+if sys.platform == "win32":
+    PROGRAM = Path(os.environ.get("ProgramW6432") or os.environ.get("ProgramFiles") or r"C:\Program Files") / "Vigie" / "vigie-service.exe"
+    DATA = PROGRAM.parent / "donnees"
+elif sys.platform == "darwin":
+    PROGRAM = Path("/Library/Application Support/Vigie/vigie-service")
+    DATA = PROGRAM.parent / "donnees"
+else:
+    PROGRAM, DATA = Path("/usr/local/bin/vigie-service"), Path("/var/lib/vigie")
 SILENT_S = 30.0  # sans battement depuis ce temps, le service ne protège plus
 
 
 def binary() -> Optional[Path]:
-    """Le programme du service livré avec l'application, ou celui déjà installé. Windows seulement (ETW)."""
-    if sys.platform != "win32":
-        return None
-    root = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parents[2] / "dist"
-    return next((p for p in (root / "vigie-service.exe", PROGRAM / "vigie-service.exe") if p.is_file()), None)
+    """Le programme du service livré avec l'application, ou celui déjà installé."""
+    if getattr(sys, "frozen", False):
+        roots = [Path(sys.executable).parent, Path(getattr(sys, "_MEIPASS", sys.executable))]
+    else:
+        roots = [Path(__file__).parents[2] / "dist"]
+    return next((p for p in (*(r / PROGRAM.name for r in roots), PROGRAM) if p.is_file()), None)
 
 
 def installed() -> bool:
-    return sys.platform == "win32" and (PROGRAM / "vigie-service.exe").is_file() and (DATA / "etat.json").is_file()
+    try:
+        return PROGRAM.is_file() and (DATA / "etat.json").is_file()
+    except PermissionError:  # installé pour un autre utilisateur de l'ordinateur
+        return False
 
 
 def user_sid() -> str:
@@ -56,10 +68,12 @@ if sys.platform == "win32":
 
 
 def run_as_admin(*args: str) -> str:
-    """Lance le service en administrateur et attend. Renvoie "ok", "refusé" (fenêtre de Windows) ou "échec"."""
+    """Lance le service en administrateur et attend. Renvoie "ok", "refusé" (par l'utilisateur) ou la raison de l'échec."""
     exe = binary()
     if exe is None:
         return "échec"
+    if sys.platform != "win32":
+        return _run_as_admin_unix([str(exe), *args])
     info = _ExecuteInfo(cbSize=ctypes.sizeof(_ExecuteInfo), fMask=0x40, lpVerb="runas", lpFile=str(exe),
                         lpParameters=subprocess.list2cmdline(args), nShow=0)
     if not ctypes.WinDLL("shell32", use_last_error=True).ShellExecuteExW(ctypes.byref(info)):
@@ -75,8 +89,27 @@ def run_as_admin(*args: str) -> str:
     return "ok" if code.value == 0 else "échec"
 
 
+def _run_as_admin_unix(command: list[str]) -> str:
+    if sys.platform == "darwin":
+        # osascript affiche la fenêtre de mot de passe de macOS.
+        text = shlex.join(command).replace("\\", "\\\\").replace('"', '\\"')
+        r = subprocess.run(["/usr/bin/osascript", "-e", f'do shell script "{text}" with administrator privileges'],
+                           capture_output=True, text=True)
+        refused = "(-128)" in r.stderr
+    else:
+        try:
+            r = subprocess.run(["pkexec", *command], capture_output=True, text=True)
+        except FileNotFoundError:
+            return "Il manque « pkexec » (paquet polkit) pour demander votre mot de passe."
+        refused = r.returncode in (126, 127)
+    if r.returncode == 0:
+        return "ok"
+    return "refusé" if refused else r.stderr.strip() or "échec"
+
+
 def install(folders: list[str]) -> str:
-    return run_as_admin("installer", "--sid", user_sid(), *folders)
+    who = ["--sid", user_sid()] if sys.platform == "win32" else ["--uid", str(os.getuid())]
+    return run_as_admin("installer", *who, *folders)
 
 
 class ServiceGuard:

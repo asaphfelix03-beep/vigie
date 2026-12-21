@@ -4,17 +4,17 @@
 //! l'application, avec les droits de l'utilisateur, qui relit les copies. Un service tout-puissant
 //! qui écrirait là où on le lui demande serait une porte d'entrée.
 
-use crate::win;
+use crate::sys;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
+use vigie_moteur::engine::key;
 
 /// Au-delà (vidéos), quelques fichiers rempliraient le coffre.
 const MAX_FILE: u64 = 200 << 20;
@@ -24,12 +24,6 @@ const RESERVE: u64 = 5 << 30;
 const DAY: f64 = 86_400.0;
 /// Un fichier supprimé reste récupérable au moins ce temps.
 const GONE_KEPT: f64 = 7.0 * DAY;
-/// Hors ligne, ou à télécharger à l'ouverture ou à la lecture (OneDrive...).
-const CLOUD: u32 = 0x1000 | 0x4_0000 | 0x40_0000;
-const DIRECTORY: u32 = 0x10;
-const REPARSE: u32 = 0x400;
-/// FILE_FLAG_OPEN_REPARSE_POINT : ouvrir le lien lui-même, pas sa cible.
-const NO_FOLLOW: u32 = 0x0020_0000;
 
 /// (taille, date de modification) : l'état exact qui a été jugé.
 pub type Stamp = (u64, u64);
@@ -40,11 +34,12 @@ pub fn now() -> f64 {
 
 pub fn stamp(path: &Path) -> Option<Stamp> {
     let m = fs::metadata(path).ok()?;
-    Some((m.len(), m.last_write_time()))
+    Some((m.len(), sys::modified(&m)))
 }
 
+/// Présent en ligne seulement : le lire le téléchargerait.
 pub fn cloud_only(path: &Path) -> bool {
-    fs::metadata(path).is_ok_and(|m| m.file_attributes() & CLOUD != 0)
+    fs::metadata(path).is_ok_and(|m| sys::cloud(&m))
 }
 
 #[derive(Clone, Debug)]
@@ -111,7 +106,7 @@ impl Vault {
         }
         Ok(Vault {
             root: root.to_path_buf(),
-            sources: sources.iter().map(|s| format!(r"{}\", s.to_string_lossy().to_lowercase())).collect(),
+            sources: sources.iter().map(|s| key(s) + std::path::MAIN_SEPARATOR_STR).collect(),
             versions,
             gone,
             uses,
@@ -155,15 +150,14 @@ impl Vault {
 
     fn try_add(&mut self, path: &Path, expect: Option<Stamp>) -> io::Result<Added> {
         let Some(name) = path.to_str().map(str::to_owned) else { return Ok(Added::Ignored) };
-        let mut src = OpenOptions::new().read(true).custom_flags(NO_FOLLOW).open(path)?;
+        let mut src = sys::open_itself(path)?;
         let meta = src.metadata()?;
-        let state = (meta.len(), meta.last_write_time());
+        let state = (meta.len(), sys::modified(&meta));
         // Le service peut tout lire : un lien posé par un programme ne doit pas lui faire copier
         // le fichier d'un autre.
-        let real = win::final_path(&src)?.to_string_lossy().to_lowercase();
-        if meta.file_attributes() & (CLOUD | DIRECTORY | REPARSE) != 0
-            || !self.sources.iter().any(|s| real.starts_with(s.as_str()))
-        {
+        let real = key(&sys::final_path(&src)?);
+        let source = self.sources.iter().find(|s| real.starts_with(s.as_str()));
+        if !sys::ordinary(&meta) || source.is_none_or(|s| sys::foreign(&meta, Path::new(s))) {
             return Ok(Added::Ignored);
         }
         if expect.is_some_and(|e| e != state) {
@@ -194,7 +188,7 @@ impl Vault {
         }
         drop(out);
         let after = src.metadata()?;
-        if (after.len(), after.last_write_time()) != state || total != state.0 {
+        if (after.len(), sys::modified(&after)) != state || total != state.0 {
             fs::remove_file(&tmp)?;
             return Ok(Added::Changed);
         }
@@ -354,7 +348,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("vigie-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("docs")).unwrap();
-        let root = win::plain(&root.canonicalize().unwrap());
+        let root = sys::plain(&root.canonicalize().unwrap());
         (root.join("docs"), root.join("coffre"))
     }
 
@@ -402,13 +396,19 @@ mod tests {
         let secret = docs.parent().unwrap().join("secret");
         fs::create_dir(&secret).unwrap();
         fs::write(secret.join("mot-de-passe.txt"), "x").unwrap();
-        // Une jonction se crée sans aucun droit particulier.
         let link = docs.join("lien");
-        let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&secret).output();
-        assert!(made.unwrap().status.success());
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&secret, &link).unwrap();
+        // Une jonction se crée sans aucun droit particulier.
+        #[cfg(windows)]
+        {
+            let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&secret).output();
+            assert!(made.unwrap().status.success());
+        }
         let mut v = open(&docs, &vault, MAX_BYTES);
         assert_eq!(v.add(&link.join("mot-de-passe.txt"), None), Added::Ignored);
         assert_eq!(v.stats(), (0, 0));
+        #[cfg(windows)]
         fs::remove_dir(&link).unwrap();
         fs::remove_dir_all(docs.parent().unwrap()).unwrap();
     }

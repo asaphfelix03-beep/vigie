@@ -3,9 +3,8 @@
 //! Le moteur reçoit tous les événements sous une seule identité : une attaque répartie entre
 //! plusieurs programmes reste une attaque. Les auteurs sont notés à part, fichier par fichier.
 
+use crate::sys::{GONE, Process};
 use crate::vault::{Added, Stamp, Vault, cloud_only, now, stamp};
-use crate::watch::Seen;
-use crate::win::{self, Process};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fs;
@@ -27,21 +26,12 @@ const CORROBORATED: usize = 3;
 const HEARTBEAT_S: f64 = 5.0;
 const FILES_SHOWN: usize = 200;
 
-/// Programmes sans lesquels Windows n'est plus utilisable. Reconnus à leur emplacement complet :
-/// un rançongiciel nommé « svchost.exe » ailleurs est gelé comme un autre.
-const PROTECTED: [&str; 11] = [
-    "csrss.exe",
-    "smss.exe",
-    "wininit.exe",
-    "winlogon.exe",
-    "services.exe",
-    "lsass.exe",
-    "svchost.exe",
-    "dwm.exe",
-    "fontdrvhost.exe",
-    "sihost.exe",
-    "ctfmon.exe",
-];
+/// Un événement de fichier et son auteur.
+pub struct Seen {
+    pub event: Event,
+    /// Faux : l'auteur est déduit (fichier projeté en mémoire), pas constaté.
+    pub sure: bool,
+}
 
 pub enum Msg {
     Seen(Seen),
@@ -51,7 +41,7 @@ pub enum Msg {
     Stop,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     /// « C'était moi » : tout repart et les fichiers en cause deviennent l'état normal.
     Mine,
@@ -114,8 +104,6 @@ pub struct Guard {
     alert: Option<Value>,
     scans: usize,
     saved: f64,
-    windows: PathBuf,
-    system: PathBuf,
     pub log: Option<Box<dyn FnMut(Value) + Send>>,
 }
 
@@ -146,8 +134,6 @@ impl Guard {
             alert: None,
             scans: 0,
             saved: 0.0,
-            windows: win::known_folder(&win::FOLDERID_Windows)?,
-            system: win::known_folder(&win::FOLDERID_System)?,
             log: None,
             roots,
         };
@@ -175,7 +161,8 @@ impl Guard {
         for p in old["programmes"].as_array().into_iter().flatten().filter(|p| p["etat"] == "gelé") {
             let (Some(pid), Some(started)) = (p["pid"].as_u64(), p["demarre"].as_f64()) else { continue };
             if let Ok(handle) = Process::open(pid as u32)
-                && (handle.started - started).abs() < 0.001
+                // Hors Windows, l'heure de départ est recalculée : elle suit les corrections de l'horloge.
+                && (handle.started - started).abs() < 2.0
             {
                 self.programs.push(Frozen {
                     pid: handle.pid,
@@ -386,14 +373,14 @@ impl Guard {
         let opened = Process::open(pid);
         let (mut image, mut started, mut kept) = (PathBuf::new(), 0.0, None);
         let state = match opened {
-            Err(e) if e.raw_os_error() == Some(87) => "terminé",
+            Err(e) if e.raw_os_error() == Some(GONE) => "terminé",
             Err(_) => "refusé",
             Ok(h) => {
                 (image, started) = (h.image.clone(), h.started);
                 if h.started > wrote_at {
                     return; // numéro réattribué depuis à un autre programme
                 }
-                if h.critical() || self.protected(&h.image) {
+                if h.critical() || h.protected() {
                     "protégé"
                 } else if h.suspend().is_ok() {
                     kept = Some(h);
@@ -410,11 +397,6 @@ impl Guard {
         self.note(json!({ "op": "programme", "ecrit": wrote_at, "programme": describe(&p) }));
         self.programs.push(p);
         self.save(true); // relancé à cet instant, le service doit retrouver ce programme
-    }
-
-    fn protected(&self, image: &Path) -> bool {
-        let same = |p: PathBuf| key(&p) == key(image);
-        same(self.windows.join("explorer.exe")) || PROTECTED.iter().any(|n| same(self.system.join(n)))
     }
 
     fn command(&mut self, c: Command) {
@@ -502,10 +484,9 @@ fn skip_dir(name: &std::ffi::OsStr) -> bool {
     SKIP_DIRS.contains(&name.to_string_lossy().to_lowercase().as_str())
 }
 
-/// Suite de `path` sous `root`, sans tenir compte des majuscules.
+/// Suite de `path` sous `root`, sans tenir compte des majuscules sous Windows.
 fn strip(path: &Path, root: &Path) -> Option<PathBuf> {
-    let (p, r) = (path.to_string_lossy().to_lowercase(), root.to_string_lossy().to_lowercase());
-    p.strip_prefix(&format!("{}\\", r.trim_end_matches('\\'))).map(PathBuf::from)
+    Path::new(&key(path)).strip_prefix(key(root)).ok().filter(|r| !r.as_os_str().is_empty()).map(Path::to_path_buf)
 }
 
 /// Empreinte et première copie de chaque fichier, la surveillance étant déjà active.
@@ -600,7 +581,7 @@ mod tests {
         let base = std::env::temp_dir().join(format!("gardien-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(base.join("docs")).unwrap();
-        let base = win::plain(&base.canonicalize().unwrap());
+        let base = crate::sys::plain(&base.canonicalize().unwrap());
         let docs = base.join("docs");
         for i in 0..8 {
             fs::write(docs.join(format!("{i}.txt")), format!("Bonjour, ceci est la note {i}.\n").repeat(400)).unwrap();
@@ -629,8 +610,9 @@ mod tests {
     }
 
     fn victim() -> std::process::Child {
-        std::process::Command::new("ping")
-            .args(["-n", "60", "127.0.0.1"])
+        let mut command = std::process::Command::new(if cfg!(windows) { "ping" } else { "sleep" });
+        command
+            .args(if cfg!(windows) { &["-n", "60", "127.0.0.1"][..] } else { &["60"] })
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
@@ -716,7 +698,7 @@ mod tests {
         assert!(s.guard.frozen_vault.load(Ordering::Relaxed));
         s.guard.command(Command::Over);
         for p in [&mut a, &mut b, &mut c] {
-            assert_eq!(p.wait().unwrap().code(), Some(1));
+            assert!(!p.wait().unwrap().success());
         }
         assert!(s.guard.alert.is_none() && s.states().is_empty());
         let _ = fs::remove_dir_all(&s.base);
@@ -743,7 +725,7 @@ mod tests {
     }
 
     #[test]
-    fn a_deduced_author_needs_several_files_and_windows_is_spared() {
+    fn a_deduced_author_needs_several_files() {
         let mut s = scene("deduit");
         s.settle();
         let (mut a, mut b) = (victim(), victim());
@@ -756,8 +738,6 @@ mod tests {
         assert_eq!(s.states().len(), 1);
         s.encrypt(4, b.id(), false);
         assert_eq!(s.states().len(), 2);
-        assert!(s.guard.protected(&s.guard.system.join("SVCHOST.EXE")));
-        assert!(!s.guard.protected(Path::new(r"C:\Users\Ana\svchost.exe")));
         s.guard.command(Command::Kill);
         a.wait().unwrap();
         b.wait().unwrap();

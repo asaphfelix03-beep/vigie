@@ -1,8 +1,13 @@
 //! Traduit le journal brut de Windows en événements de fichiers, avec le programme responsable.
 
-use crate::win::{self, Raw};
+use crate::guard::Seen;
+use crate::sys::{self, Raw};
+use crate::{Log, write_line};
+use serde_json::json;
 use std::collections::HashMap;
+use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU32};
 use vigie_moteur::engine::{Event, Op};
 
 const CREATE: u16 = 12;
@@ -12,9 +17,9 @@ const WRITE: u16 = 16;
 const DELETE: u16 = 26;
 const RENAME: u16 = 27;
 const CREATE_NEW: u16 = 30;
-pub const IDS: [u16; 7] = [CREATE, CLEANUP, CLOSE, WRITE, DELETE, RENAME, CREATE_NEW];
+const IDS: [u16; 7] = [CREATE, CLEANUP, CLOSE, WRITE, DELETE, RENAME, CREATE_NEW];
 /// FILEIO | CREATE | WRITE | DELETE_PATH | RENAME_SETLINK_PATH | CREATE_NEW_FILE
-pub const KEYWORDS: u64 = 0x20 | 0x80 | 0x200 | 0x400 | 0x800 | 0x1000;
+const KEYWORDS: u64 = 0x20 | 0x80 | 0x200 | 0x400 | 0x800 | 0x1000;
 
 /// FileRenameInformation et sa variante Ex ; les autres valeurs créent des liens.
 const RENAME_CLASSES: [u32; 2] = [10, 65];
@@ -26,10 +31,45 @@ const OVERDUE_S: f64 = 2.0;
 /// Windows recopie son cache sur le disque jusqu'à cette durée après l'écriture.
 const CACHE_S: f64 = 60.0;
 
-pub struct Seen {
-    pub event: Event,
-    /// Faux : l'auteur est déduit (fichier projeté en mémoire), pas constaté.
-    pub sure: bool,
+/// Signale les événements des dossiers surveillés jusqu'à ce que `stop` soit vrai.
+pub fn listen(
+    roots: &[PathBuf],
+    stop: &AtomicBool,
+    lost: &AtomicU32,
+    log: Option<&Log>,
+    emit: &mut dyn FnMut(Seen),
+) -> io::Result<()> {
+    let mut tracker = Tracker::new(roots, sys::devices(), std::process::id());
+    let mut raw_seen = 0u32;
+    sys::trace("Vigie-Fichiers", &IDS, KEYWORDS, stop, lost, &mut |raw| {
+        // Essai : les premiers événements bruts, pour vérifier ce que Windows envoie vraiment.
+        if let Some(l) = log
+            && raw_seen < 400
+        {
+            raw_seen += 1;
+            let text = |at: usize| {
+                let units: Vec<u16> = raw
+                    .data
+                    .get(at..)
+                    .unwrap_or_default()
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|c| u16::from_le_bytes(*c))
+                    .take_while(|&u| u != 0)
+                    .take(200)
+                    .collect();
+                String::from_utf16_lossy(&units)
+            };
+            write_line(
+                l,
+                &json!({ "op": "brut", "id": raw.id, "v": raw.version, "pid": raw.pid,
+                                   "n": raw.data.len(), "t32": text(32), "t36": text(36), "t40": text(40) }),
+            );
+        }
+        let late = tracker.overdue(raw.ts);
+        late.into_iter().chain(tracker.feed(&raw)).for_each(&mut *emit);
+    })
 }
 
 struct Open {
@@ -89,7 +129,7 @@ impl Tracker {
             let long = self
                 .short
                 .entry(key)
-                .or_insert_with(|| folder.canonicalize().map_or_else(|_| folder.to_path_buf(), |p| win::plain(&p)));
+                .or_insert_with(|| folder.canonicalize().map_or_else(|_| folder.to_path_buf(), |p| sys::plain(&p)));
             path = long.join(name);
         }
         let low = path.to_string_lossy().to_lowercase();

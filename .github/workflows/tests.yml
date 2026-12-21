@@ -2,7 +2,7 @@ name: tests
 
 on:
   push:
-    branches: [vigie-2, master]
+    branches: [vigie-2, master, gel]
   pull_request:
 
 permissions:
@@ -25,8 +25,7 @@ jobs:
         run: |
           cargo build --release --manifest-path moteur/Cargo.toml
           cargo test --release --manifest-path moteur/Cargo.toml
-      - name: Service Windows
-        if: runner.os == 'Windows'
+      - name: Service
         run: cargo test --manifest-path service/Cargo.toml
       - name: Tests Python (dont la parité avec le moteur Rust)
         env:
@@ -34,3 +33,32 @@ jobs:
         run: |
           pip install -e ".[dev]"
           python -m pytest -q
+
+  # Machines jetables : le service y tourne en administrateur contre de vrais programmes qui chiffrent.
+  gel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tests du service, sans puis avec les droits administrateur
+        run: |
+          pip install -q -e ".[dev]"
+          cargo test --manifest-path service/Cargo.toml
+          sudo "$(ls -t service/target/debug/deps/vigie_service-* | grep -v '\.d$' | head -1)"
+          cargo build --release --manifest-path service/Cargo.toml
+      - name: Installation réelle, gel, ordres, récupération
+        run: |
+          sudo chmod 755 /usr/local/bin
+          python tests/essai_service.py service/target/release/vigie-service ~/essai installation
+      - if: failure()
+        run: sudo journalctl -u vigie --no-pager | tail -40
+      - name: Gel de vrais programmes
+        run: python tests/essai_service.py service/target/release/vigie-service ~/essai

@@ -1,10 +1,11 @@
-//! Appels directs à Windows. C'est le seul fichier du projet où `unsafe` est permis.
+//! Appels directs à Windows. Avec unix.rs, son équivalent ailleurs, le seul fichier où `unsafe` est permis.
 #![allow(unsafe_code)]
 
 use std::ffi::{OsString, c_void};
-use std::fs::File;
+use std::fs::{File, Metadata, OpenOptions};
 use std::io;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
@@ -222,6 +223,25 @@ pub fn trace(
 
 // --- Programmes -----------------------------------------------------------------------------
 
+/// Erreur renvoyée quand le programme n'existe plus.
+pub const GONE: i32 = 87;
+
+/// Programmes sans lesquels Windows n'est plus utilisable. Reconnus à leur emplacement complet :
+/// un rançongiciel nommé « svchost.exe » ailleurs est gelé comme un autre.
+const PROTECTED: [&str; 11] = [
+    "csrss.exe",
+    "smss.exe",
+    "wininit.exe",
+    "winlogon.exe",
+    "services.exe",
+    "lsass.exe",
+    "svchost.exe",
+    "dwm.exe",
+    "fontdrvhost.exe",
+    "sihost.exe",
+    "ctfmon.exe",
+];
+
 /// Un programme ouvert : tant que cette valeur existe, son numéro ne peut pas être réattribué.
 pub struct Process {
     handle: HANDLE,
@@ -273,6 +293,15 @@ impl Process {
         unsafe { IsProcessCritical(self.handle, &raw mut yes) == 0 || yes != 0 }
     }
 
+    /// Le geler rendrait Windows inutilisable. En cas de doute, oui.
+    pub fn protected(&self) -> bool {
+        let (Ok(windows), Ok(system)) = (known_folder(&FOLDERID_Windows), known_folder(&FOLDERID_System)) else {
+            return true;
+        };
+        let same = |p: PathBuf| p.as_os_str().eq_ignore_ascii_case(&self.image);
+        same(windows.join("explorer.exe")) || PROTECTED.iter().any(|n| same(system.join(n)))
+    }
+
     pub fn alive(&self) -> bool {
         // SAFETY: poignée valide, ouverte avec PROCESS_SYNCHRONIZE.
         unsafe { WaitForSingleObject(self.handle, 0) == WAIT_TIMEOUT }
@@ -299,6 +328,36 @@ fn nt(status: i32) -> io::Result<()> {
 }
 
 // --- Chemins --------------------------------------------------------------------------------
+
+/// Hors ligne, ou à télécharger à l'ouverture ou à la lecture (OneDrive...).
+const CLOUD: u32 = 0x1000 | 0x4_0000 | 0x40_0000;
+const DIRECTORY: u32 = 0x10;
+const REPARSE: u32 = 0x400;
+/// FILE_FLAG_OPEN_REPARSE_POINT
+const NO_FOLLOW: u32 = 0x0020_0000;
+
+pub fn modified(m: &Metadata) -> u64 {
+    m.last_write_time()
+}
+
+pub fn cloud(m: &Metadata) -> bool {
+    m.file_attributes() & CLOUD != 0
+}
+
+/// Un vrai fichier, présent sur le disque.
+pub fn ordinary(m: &Metadata) -> bool {
+    m.file_attributes() & (CLOUD | DIRECTORY | REPARSE) == 0
+}
+
+/// Fichier que le propriétaire du dossier ne peut pas lire. Sous Windows, les droits viennent du dossier.
+pub fn foreign(_: &Metadata, _: &Path) -> bool {
+    false
+}
+
+/// Ouvre le lien lui-même, pas sa cible.
+pub fn open_itself(path: &Path) -> io::Result<File> {
+    OpenOptions::new().read(true).custom_flags(NO_FOLLOW).open(path)
+}
 
 /// Correspondance entre noms internes et lettres : (`\Device\HarddiskVolume3`, `C:`).
 pub fn devices() -> Vec<(String, String)> {
@@ -371,6 +430,16 @@ pub use windows_sys::Win32::UI::Shell::{
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spares_windows_only_at_its_real_place() {
+        let mut p = Process::open(std::process::id()).unwrap();
+        assert!(!p.protected());
+        p.image = known_folder(&FOLDERID_System).unwrap().join("SVCHOST.EXE");
+        assert!(p.protected());
+        p.image = r"C:\Users\Ana\svchost.exe".into();
+        assert!(!p.protected());
+    }
 
     #[test]
     fn suspends_then_resumes_a_real_process() {

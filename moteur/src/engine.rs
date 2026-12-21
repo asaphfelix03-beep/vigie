@@ -170,7 +170,8 @@ impl Engine {
 
     /// Dossier renommé : ses fichiers restent connus.
     pub fn folder_moved(&mut self, from: &Path, to: &Path) {
-        let (from, to) = (key(from) + "\\", key(to) + "\\");
+        let end = |p| key(p) + std::path::MAIN_SEPARATOR_STR;
+        let (from, to) = (end(from), end(to));
         let moved: Vec<_> = self.before.extract_if(|k, _| k.starts_with(&from)).collect();
         self.before.extend(moved.into_iter().map(|(k, p)| (format!("{to}{}", &k[from.len()..]), p)));
     }

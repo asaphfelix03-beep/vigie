@@ -3,15 +3,20 @@ name = "vigie-service"
 version = "2.0.0-alpha.1"
 edition = "2024"
 license = "MIT"
-description = "Service Windows de Vigie : surveille, gèle le programme attaquant, garde des copies hors de sa portée"
+description = "Service de Vigie : surveille, gèle le programme attaquant, garde des copies hors de sa portée"
 
 [dependencies]
 serde_json = "1.0.157"
 sha2 = "0.11.3"
 vigie-moteur = { path = "../moteur" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
 windows-service = "0.8.1"
 
-[dependencies.windows-sys]
+[target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.61"
 features = [
     "Win32_Foundation",
@@ -25,7 +30,7 @@ features = [
 ]
 
 [lints.rust]
-# Les appels directs à Windows restent tous dans src/win.rs, qui seul lève cette interdiction.
+# Les appels directs au système restent tous dans src/win.rs et src/unix.rs, qui seuls lèvent cette interdiction.
 unsafe_code = "deny"
 
 [profile.release]
