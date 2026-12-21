@@ -198,8 +198,9 @@ def installation(exe: str, base: Path) -> dict:
     assert admin("installer", "--uid", str(os.getuid()), *map(str, docs)) == 0, "installation"
     try:
         assert service.installed()
-        if sys.platform == "darwin":  # l'autorisation que l'utilisateur donnerait dans Réglages Système
-            assert "autorisation" in service.ServiceGuard(lambda a: None).errors[0]
+        if sys.platform == "darwin" and (refused := service.ServiceGuard(lambda a: None).errors):
+            # L'autorisation que l'utilisateur donnerait dans Réglages Système. Les Mac de GitHub ne l'exigent pas.
+            assert "autorisation" in refused[0], refused
             row = f"VALUES('kTCCServiceSystemPolicyAllFiles','{service.PROGRAM}',1,2,4,1,'UNUSED',0)"
             cols = "service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags"
             subprocess.run(["sudo", "sqlite3", "/Library/Application Support/com.apple.TCC/TCC.db",

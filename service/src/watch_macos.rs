@@ -67,7 +67,8 @@ fn refusal(why: &str) -> String {
 
 struct Tracker {
     roots: Vec<PathBuf>,
-    /// Texte dont l'absence suffit à écarter une ligne sans l'analyser ; vide si un dossier a un nom spécial.
+    /// Noms des dossiers : une ligne qui n'en contient aucun est écartée sans être analysée. Vide si l'un d'eux
+    /// a un caractère que le JSON peut écrire autrement. Le nom seul, car `eslogger` écrit « \/ » pour « / ».
     hints: Vec<String>,
     /// Écritures constatées et pas encore signalées : fichier, auteur, première écriture.
     writing: HashMap<(PathBuf, u32), f64>,
@@ -78,8 +79,9 @@ struct Tracker {
 
 impl Tracker {
     fn new(roots: &[PathBuf], ignored: Vec<u32>) -> Self {
-        let names = roots.iter().map(|r| r.to_string_lossy().into_owned());
-        let hints: Vec<String> = names.filter(|n| n.bytes().all(|b| b.is_ascii_graphic() || b == b' ')).collect();
+        let names = roots.iter().filter_map(|r| Some(r.file_name()?.to_string_lossy().into_owned()));
+        let hints: Vec<String> =
+            names.filter(|n| n.bytes().all(|b| b.is_ascii_alphanumeric() || b" ._-".contains(&b))).collect();
         Tracker {
             roots: roots.to_vec(),
             hints: if hints.len() == roots.len() { hints } else { Vec::new() },
