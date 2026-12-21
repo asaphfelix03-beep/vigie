@@ -4,6 +4,7 @@ name: paquets
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:  # essai : construit sans publier
 
 permissions:
   contents: write
@@ -29,6 +30,11 @@ jobs:
         shell: bash
         run: |
           pip install -e ".[exe]"
+          # Lanceur PyInstaller recompilé : le lanceur précompilé, partagé par des logiciels malveillants,
+          # est souvent supprimé à tort par les antivirus.
+          if [ "${{ runner.os }}" = Windows ]; then
+            PYINSTALLER_COMPILE_BOOTLOADER=1 pip install --force-reinstall --no-deps --no-binary pyinstaller "pyinstaller>=6"
+          fi
           pyinstaller --noconfirm --clean --onedir --windowed --name Vigie \
             --exclude-module sklearn --exclude-module scipy --exclude-module PIL --exclude-module cryptography \
             --exclude-module pytest --exclude-module pandas --exclude-module matplotlib \
@@ -57,6 +63,7 @@ jobs:
 
   publier:
     needs: construire
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
