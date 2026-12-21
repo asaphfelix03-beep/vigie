@@ -1,0 +1,53 @@
+:root { --mer: #0B4A8F; --nuit: #062B56; --feuille: #F7FAFD; --ligne: #9DB7D3; --signal: #FFD23F; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--feuille); color: var(--nuit); font: 400 1.125rem/1.55 Bahnschrift, "DIN Alternate", Roboto, system-ui, sans-serif; }
+a { color: var(--mer); text-underline-offset: .18em; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+h1, h2, h3 { line-height: 1.08; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.5rem, 5vw, 4.25rem); font-stretch: 85%; letter-spacing: -.01em; }
+h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-stretch: 85%; margin-bottom: 1.5rem; }
+h3 { font-size: 1.25rem; margin-bottom: .4rem; }
+p { margin: 0 0 1rem; max-width: 65ch; }
+.cadre { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+section { padding: clamp(3rem, 7vw, 5.5rem) 0; }
+
+.haut { background: var(--mer); color: var(--feuille); padding-bottom: clamp(3rem, 6vw, 5rem); }
+.haut a { color: inherit; }
+nav { display: flex; align-items: center; gap: 24px; padding: 20px 0 clamp(2rem, 6vw, 4.5rem); }
+nav img { width: 32px; height: 32px; display: block; }
+nav .nom { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.5rem; margin-right: auto; }
+.accueil { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.accueil p { font-size: 1.25rem; line-height: 1.45; margin-top: 1.25rem; }
+.haut a.bouton { display: inline-block; background: var(--signal); color: var(--nuit); font-weight: 600; font-size: 1.25rem; text-decoration: none; padding: 16px 24px 14px; margin-top: .75rem; }
+.haut a.bouton:hover { background: var(--feuille); }
+.haut a.bouton:focus-visible { outline-color: var(--feuille); }
+.accueil .autres { font-size: 1rem; margin-top: 1rem; }
+figure { margin: 0; }
+figure svg { display: block; width: 100%; height: auto; }
+figcaption { font-size: 1rem; margin-top: 1rem; }
+
+.limites { display: grid; gap: 0; margin: 0; }
+.limites > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 48px; padding: 1.5rem 0; border-top: 1px solid var(--ligne); }
+dt, dd { margin: 0; }
+dt { font-weight: 600; }
+.bleu { background: var(--nuit); color: var(--feuille); }
+.vues { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+.vue { overflow: hidden; }
+.vue img { display: block; width: 100%; height: auto; margin-top: -5.6%; }
+.alerte img { margin-top: -6.8%; }
+.vue + figcaption { max-width: 45ch; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .8rem 1rem .8rem 0; border-bottom: 1px solid var(--ligne); vertical-align: top; }
+.large { overflow-x: auto; }
+details { border-top: 1px solid var(--ligne); padding: 1.1rem 0; }
+summary { cursor: pointer; font-weight: 600; font-size: 1.25rem; }
+details > :not(summary) { margin-top: .9rem; }
+code { font-size: .95em; background: #E3ECF6; padding: .1em .35em; overflow-wrap: anywhere; }
+footer { background: var(--mer); color: var(--feuille); padding: 2.5rem 0; }
+footer a { color: inherit; margin-right: 1.5rem; display: inline-block; padding: .25rem 0; }
+@media (max-width: 820px) {
+  .accueil, .vues, .limites > div { grid-template-columns: 1fr; }
+  nav { gap: 16px; font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

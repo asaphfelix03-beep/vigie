@@ -3,7 +3,8 @@
 <meta charset="utf-8">
 <title>Vigie, affiche</title>
 <!-- Rendu : chrome --headless --screenshot=affiche-linkedin.png --window-size=1080,1350 affiche.html
-     Aperçu GitHub : même commande avec apercu-github.png, 1280,640 et affiche.html?large -->
+     Aperçu GitHub : même commande avec apercu-github.png, 1280,640 et affiche.html?large
+     En anglais : ?large-en (apercu-en.png, 1280,640) et ?-en (affiche-en.png, 1080,1350) -->
 <style>
   :root { --mer: #0B4A8F; --nuit: #062B56; --feuille: #F7FAFD; --ligne: #9DB7D3; --signal: #FFD23F; }
   * { margin: 0; box-sizing: border-box; }
@@ -36,8 +37,14 @@
   <p class="lien">github.com/asaphfelix03-beep/vigie</p>
 </footer>
 <script>
-  const large = location.search === "?large";
+  const large = location.search.startsWith("?large");
   if (large) document.body.className = "large";
+  if (location.search.endsWith("-en")) {
+    document.documentElement.lang = "en";
+    document.querySelector("h1").textContent = "Ransomware encrypts your files. Vigie freezes it.";
+    document.querySelector(".essai").textContent = "Real run on Windows, simulated attack: 150 documents, program frozen after 18. Every file has a backup copy.";
+    document.querySelector(".quoi").innerHTML = "Free and open source<br>Windows, Linux and macOS";
+  }
   // Un dessin par document de l'essai : 150, dont 18 chiffrés avant le gel (README, « Sur place »).
   const TOTAL = 150, TOUCHES = 18, COL = 15, L = 46, H = 56, PX = 64, PY = large ? 74 : 70;
   let x = 7;

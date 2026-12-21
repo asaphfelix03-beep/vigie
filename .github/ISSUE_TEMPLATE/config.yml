@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Faille de sécurité / Security vulnerability
+    url: https://github.com/asaphfelix03-beep/vigie/security/advisories/new
+    about: À signaler en privé, pas dans un ticket public. / Please report privately.
+  - name: Question
+    url: https://github.com/asaphfelix03-beep/vigie/discussions
+    about: Demander de l'aide ou proposer une idée. / Ask for help or share an idea.

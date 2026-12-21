@@ -5,6 +5,8 @@
 ![Windows · Linux · macOS](https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0b6bcb)
 [![licence MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
+**Français** · [English](README.en.md) · [Site et téléchargement](https://asaphfelix03-beep.github.io/vigie/)
+
 **Vigie prévient quand un programme est en train de bloquer vos fichiers, l'arrête, et vous aide à
 les récupérer.** Gratuit, open source, rien n'est envoyé sur Internet.
 
@@ -17,16 +19,6 @@ fichiers touchés.
   &nbsp;
   <img src="docs/images/alerte.png" width="40%" alt="Alerte : Vigie a arrêté un programme qui bloquait vos fichiers">
 </p>
-
-> **In English.** Vigie is an open-source ransomware detector for home users (Windows, Linux,
-> macOS). Instead of flagging "random-looking" files (high entropy), it checks whether each file is
-> **still a valid file of its format**, block by block, and compares it with its previous state. An
-> optional service (Rust; ETW on Windows, fanotify on Linux, Endpoint Security through `eslogger` on
-> macOS) **freezes the process that encrypts** and keeps backup copies out of its reach. Measured on real ransomware output (NapierOne, 30 families): 97.9 % of
-> encrypted files recognised without the original, 0.3 % false positives on unseen healthy files.
-> Every rule is readable, every error rate is published, and the bypasses found on a real Windows
-> (memory-mapped writes that emit no write event, rename before read, 8.3 short names) are
-> documented. Not a certified product. Interface and docs in French.
 
 ## Installer
 
@@ -249,8 +241,8 @@ accent : donner alors un dossier sans accent dans la variable `CARGO_TARGET_DIR`
 
 ## Documentation
 
-- [Signaler une faille](SECURITY.md) · Licence [MIT](LICENSE)
-
+- [Contribuer](CONTRIBUTING.md) · [Signaler une faille](SECURITY.md) · Licence [MIT](LICENSE)
+- [Politique de signature et vie privée](docs/SIGNATURE.md) (Code signing policy)
 - [État de l'art et limites comblées](docs/ETAT_DE_L_ART.md)
 - [Architecture et modèle de menace](docs/ARCHITECTURE.md)
 - [Sécurité du simulateur et éthique](docs/SECURITE_ET_ETHIQUE.md)

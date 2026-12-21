@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigie, le détecteur de rançongiciel gratuit</title>
+<meta name="description" content="Vigie surveille vos dossiers, gèle le programme qui chiffre vos fichiers et garde des copies de secours. Gratuit, open source, pour Windows, Linux et macOS.">
+<link rel="canonical" href="https://asaphfelix03-beep.github.io/vigie/">
+<link rel="alternate" hreflang="fr" href="https://asaphfelix03-beep.github.io/vigie/">
+<link rel="alternate" hreflang="en" href="https://asaphfelix03-beep.github.io/vigie/en/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vigie, le détecteur de rançongiciel gratuit">
+<meta property="og:description" content="Vigie surveille vos dossiers, gèle le programme qui chiffre vos fichiers et garde des copies de secours. Gratuit, open source, pour Windows, Linux et macOS.">
+<meta property="og:url" content="https://asaphfelix03-beep.github.io/vigie/">
+<meta property="og:image" content="https://asaphfelix03-beep.github.io/vigie/affiche/apercu-github.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icone.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="haut">
+ <div class="cadre">
+  <nav>
+    <span class="nom"><img src="icone.png" alt="">Vigie</span>
+    <a href="en/" hreflang="en" lang="en">English</a>
+    <a href="https://github.com/asaphfelix03-beep/vigie">GitHub</a>
+  </nav>
+  <div class="accueil">
+    <div>
+      <h1>Un rançongiciel chiffre vos fichiers. Vigie le gèle.</h1>
+      <p>Vigie surveille vos dossiers, arrête le programme qui bloque vos documents et vous aide à les récupérer. Gratuit, open source, rien n'est envoyé sur Internet.</p>
+      <a class="bouton" href="#telecharger" data-pour="Télécharger pour ">Télécharger Vigie</a>
+      <p class="autres"><a href="#telecharger">Tous les systèmes et le mode d'emploi</a></p>
+    </div>
+    <figure>
+      <div class="grille" data-texte="150 documents, dont 18 chiffrés avant le gel"></div>
+      <figcaption>Essai réel sous Windows 11, attaque simulée&nbsp;: 150&nbsp;documents, programme gelé après&nbsp;18.</figcaption>
+    </figure>
+  </div>
+ </div>
+</header>
+<main>
+<section><div class="cadre">
+  <h2>Pourquoi un détecteur de plus</h2>
+  <dl class="limites">
+    <div><dt>Beaucoup de détecteurs cherchent des fichiers devenus «&nbsp;aléatoires&nbsp;». Une photo ou une archive a déjà cet air-là, d'où des fausses alertes.</dt><dd>Vigie vérifie si le fichier est encore valide dans son format&nbsp;: un PDF reste un PDF, un DOCX reste un DOCX.</dd></div>
+    <div><dt>Les rançongiciels récents ne chiffrent que des morceaux de fichier, pour passer inaperçus.</dt><dd>Vigie examine chaque fichier bloc par bloc et le compare à son état d'avant.</dd></div>
+    <div><dt>Une alerte seule arrive trop tard&nbsp;: le programme continue de chiffrer.</dt><dd>La protection renforcée gèle le programme fautif, puis vous laisse décider.</dd></div>
+    <div><dt>Les outils grand public publient rarement leur méthode et leurs erreurs.</dt><dd>Le code, les mesures et les contournements connus de Vigie sont publics.</dd></div>
+  </dl>
+</div></section>
+<section class="bleu"><div class="cadre">
+  <h2>Des écrans faits pour être compris sous le stress</h2>
+  <div class="vues">
+    <figure><div class="vue"><img src="images/fenetre.png" width="706" height="819" loading="lazy" alt="Fenêtre principale : vos fichiers sont surveillés, liste des dossiers protégés"></div><figcaption>Vous choisissez les dossiers. Vigie garde des copies de secours et travaille en silence.</figcaption></figure>
+    <figure><div class="vue alerte"><img src="images/alerte.png" width="608" height="839" loading="lazy" alt="Alerte : Vigie a arrêté un programme qui bloquait vos fichiers, avec les étapes à suivre"></div><figcaption>En cas d'attaque, Vigie dit quoi faire, dans l'ordre, et remet les fichiers touchés dans un nouveau dossier.</figcaption></figure>
+  </div>
+</div></section>
+<section id="telecharger"><div class="cadre">
+  <h2>Télécharger et installer</h2>
+  <p>Python n'est pas nécessaire. Version alpha&nbsp;: elle s'essaie, elle ne remplace pas vos protections actuelles.</p>
+  <div class="large"><table>
+    <thead><tr><th scope="col">Système</th><th scope="col">Fichier</th><th scope="col">Gel du programme</th></tr></thead>
+    <tbody>
+      <tr><td>Windows 10 et 11</td><td><a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="Vigie-windows.zip">Vigie-windows.zip</a></td><td>oui</td></tr>
+      <tr><td>Linux, x86-64</td><td><a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="Vigie-linux.tar.gz">Vigie-linux.tar.gz</a></td><td>avec systemd et Linux 5.17 ou plus récent</td></tr>
+      <tr><td>Mac à puce Apple</td><td><a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="Vigie-macos.zip">Vigie-macos.zip</a></td><td>macOS 13 ou plus récent</td></tr>
+      <tr><td>Mac Intel</td><td><a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="Vigie-macos-intel.zip">Vigie-macos-intel.zip</a></td><td>macOS 13 ou plus récent</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:1.5rem">Les programmes ne sont pas encore signés&nbsp;: votre système demande une confirmation au premier lancement. Pour vérifier un fichier, comparez son empreinte avec <a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+  <details>
+    <summary>Windows</summary>
+    <ol><li>Décompressez <code>Vigie-windows.zip</code>.</li><li>Ouvrez <code>Vigie.exe</code>. Si Windows affiche «&nbsp;Éditeur inconnu&nbsp;», choisissez «&nbsp;Informations complémentaires&nbsp;», puis «&nbsp;Exécuter quand même&nbsp;».</li><li>Cliquez sur «&nbsp;Protéger Documents, Images et Bureau&nbsp;».</li><li>Pour geler les programmes, cliquez sur «&nbsp;Activer la protection renforcée…&nbsp;».</li></ol>
+  </details>
+  <details>
+    <summary>Linux</summary>
+    <ol><li>Dans un terminal&nbsp;: <code>tar xzf Vigie-linux.tar.gz &amp;&amp; ./Vigie/Vigie</code></li><li>Cliquez sur «&nbsp;Protéger Documents, Images et Bureau&nbsp;».</li><li>Pour geler les programmes, cliquez sur «&nbsp;Activer la protection renforcée…&nbsp;» et donnez votre mot de passe.</li></ol>
+  </details>
+  <details>
+    <summary>macOS</summary>
+    <ol><li>Décompressez le fichier, puis clic droit sur <code>Vigie</code>, «&nbsp;Ouvrir&nbsp;». Si macOS refuse, autorisez Vigie dans Réglages Système, Confidentialité et sécurité.</li><li>Cliquez sur «&nbsp;Protéger Documents, Images et Bureau&nbsp;».</li><li>Pour geler les programmes, cliquez sur «&nbsp;Activer la protection renforcée…&nbsp;», puis ajoutez <code>vigie-service</code> dans Accès complet au disque. Vigie ouvre la page et montre le fichier.</li></ol>
+  </details>
+</div></section>
+<section><div class="cadre">
+  <h2>Ce qui a été mesuré</h2>
+  <p>Les fichiers viennent de corpus publics, et 30 familles réelles de rançongiciels ont chiffré ceux de NapierOne. Les essais de gel utilisent un rançongiciel simulé.</p>
+  <div class="large"><table>
+    <tbody>
+      <tr><td>Fichiers chiffrés par de vrais rançongiciels, reconnus sans l'original</td><td>1&nbsp;132 sur 1&nbsp;156</td></tr>
+      <tr><td>Les mêmes, original connu</td><td>770 sur 771</td></tr>
+      <tr><td>Fichiers sains jamais vus, accusés à tort</td><td>3 sur 977</td></tr>
+      <tr><td>Programmes attaquants gelés, sur les trois systèmes</td><td>tous</td></tr>
+      <tr><td>Programmes gelés à tort pendant ces essais</td><td>aucun</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:1.5rem"><a href="https://github.com/asaphfelix03-beep/vigie#ce-qui-le-distingue">Méthode et tableaux complets</a></p>
+</div></section>
+<section><div class="cadre">
+  <h2>À savoir avant de compter dessus</h2>
+  <ul>
+    <li>Vigie ne remplace ni un antivirus, ni une sauvegarde sur un disque débranché.</li>
+    <li>Le gel arrive après les premiers fichiers touchés. Une attaque très rapide ou partagée entre plusieurs programmes peut en atteindre beaucoup plus&nbsp;: les copies de secours servent alors.</li>
+    <li>Un pirate qui a obtenu les droits administrateur peut arrêter Vigie et effacer ses copies.</li>
+    <li>Sous macOS, l'autorisation «&nbsp;Accès complet au disque&nbsp;» n'a pas encore été essayée sur le Mac d'un particulier. Vos retours sont bienvenus.</li>
+  </ul>
+</div></section>
+</main>
+<footer><div class="cadre">
+  <p>Vigie est un projet personnel, gratuit, sous licence MIT.</p>
+  <a href="https://github.com/asaphfelix03-beep/vigie">Code source</a><a href="https://github.com/asaphfelix03-beep/vigie/issues/new/choose">Signaler un problème</a><a href="https://github.com/asaphfelix03-beep/vigie/discussions">Poser une question</a><a href="https://github.com/asaphfelix03-beep/vigie/blob/vigie-2/SECURITY.md">Signaler une faille</a>
+</div></footer>
+<script src="site.js"></script>
+</body>
+</html>

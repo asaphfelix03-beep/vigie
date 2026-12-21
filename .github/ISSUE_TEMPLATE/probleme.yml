@@ -1,0 +1,25 @@
+name: Problème / Bug
+description: Vigie ne démarre pas, ne s'installe pas ou se comporte mal. / Something does not work.
+labels: [bug]
+body:
+  - type: dropdown
+    id: systeme
+    attributes:
+      label: Système / System
+      options: [Windows, Linux, macOS (Apple), macOS (Intel)]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions de Vigie et du système / Vigie and system versions
+      placeholder: 2.0.0-alpha.4, Windows 11 24H2
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Que s'est-il passé ? / What happened?
+      description: Étapes, résultat attendu, message affiché. Retirez les noms de fichiers personnels. / Steps, expected result, message shown. Remove personal file names.
+    validations:
+      required: true

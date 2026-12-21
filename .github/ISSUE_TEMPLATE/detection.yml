@@ -1,0 +1,24 @@
+name: Fausse alerte ou contournement / False alarm or bypass
+description: Vigie a accusé un usage normal, ou n'a pas vu un chiffrement. / Vigie flagged normal use, or missed encryption.
+labels: [detection]
+body:
+  - type: dropdown
+    id: genre
+    attributes:
+      label: Genre / Kind
+      options: [Fausse alerte / False alarm, Attaque non vue / Missed attack]
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Que faisait le programme ? / What was the program doing?
+      description: Nom du programme, type et nombre de fichiers, protection renforcée active ou non. N'envoyez ni fichier personnel ni échantillon de rançongiciel. / Program, file types, enhanced protection on or off. Do not send personal files or ransomware samples.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions de Vigie et du système / Vigie and system versions
+    validations:
+      required: true

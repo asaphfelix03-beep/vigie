@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigie, a free ransomware detector</title>
+<meta name="description" content="Vigie watches your folders, freezes the program that encrypts your files and keeps backup copies. Free and open source, for Windows, Linux and macOS.">
+<link rel="canonical" href="https://asaphfelix03-beep.github.io/vigie/en/">
+<link rel="alternate" hreflang="fr" href="https://asaphfelix03-beep.github.io/vigie/">
+<link rel="alternate" hreflang="en" href="https://asaphfelix03-beep.github.io/vigie/en/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vigie, a free ransomware detector">
+<meta property="og:description" content="Vigie watches your folders, freezes the program that encrypts your files and keeps backup copies. Free and open source, for Windows, Linux and macOS.">
+<meta property="og:url" content="https://asaphfelix03-beep.github.io/vigie/en/">
+<meta property="og:image" content="https://asaphfelix03-beep.github.io/vigie/affiche/apercu-en.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icone.png">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="haut">
+ <div class="cadre">
+  <nav>
+    <span class="nom"><img src="../icone.png" alt="">Vigie</span>
+    <a href="../" hreflang="fr" lang="fr">Français</a>
+    <a href="https://github.com/asaphfelix03-beep/vigie">GitHub</a>
+  </nav>
+  <div class="accueil">
+    <div>
+      <h1>Ransomware encrypts your files. Vigie freezes it.</h1>
+      <p>Vigie watches your folders, stops the program that is locking your documents and helps you get them back. Free, open source, nothing is sent over the Internet.</p>
+      <a class="bouton" href="#telecharger" data-pour="Download for ">Download Vigie</a>
+      <p class="autres"><a href="#telecharger">All systems and instructions</a></p>
+    </div>
+    <figure>
+      <div class="grille" data-texte="150 documents, 18 of them encrypted before the freeze"></div>
+      <figcaption>Real run on Windows 11, simulated attack: 150&nbsp;documents, program frozen after&nbsp;18.</figcaption>
+    </figure>
+  </div>
+ </div>
+</header>
+<main>
+<section><div class="cadre">
+  <h2>Why one more detector</h2>
+  <dl class="limites">
+    <div><dt>Many detectors look for files that have become “random”. A photo or an archive already looks random, hence false alarms.</dt><dd>Vigie checks whether the file is still valid in its own format: a PDF is still a PDF, a DOCX is still a DOCX.</dd></div>
+    <div><dt>Recent ransomware encrypts only parts of each file to stay unnoticed.</dt><dd>Vigie examines each file block by block and compares it with its previous state.</dd></div>
+    <div><dt>An alert alone comes too late: the program keeps encrypting.</dt><dd>Enhanced protection freezes the culprit, then lets you decide.</dd></div>
+    <div><dt>Consumer tools rarely publish their method and their errors.</dt><dd>Vigie's code, measurements and known bypasses are public.</dd></div>
+  </dl>
+</div></section>
+<section class="bleu"><div class="cadre">
+  <h2>Screens made to be understood under stress</h2>
+  <div class="vues">
+    <figure><div class="vue"><img src="../images/fenetre.png" width="706" height="819" loading="lazy" alt="Main window, in French: your files are being watched, list of protected folders"></div><figcaption>You choose the folders. Vigie keeps backup copies and works silently. The interface is in French for now.</figcaption></figure>
+    <figure><div class="vue alerte"><img src="../images/alerte.png" width="608" height="839" loading="lazy" alt="Alert, in French: Vigie stopped a program that was locking your files, with the steps to follow"></div><figcaption>During an attack, Vigie says what to do, in order, and restores the affected files to a new folder.</figcaption></figure>
+  </div>
+</div></section>
+<section id="telecharger"><div class="cadre">
+  <h2>Download and install</h2>
+  <p>Python is not needed. This is an alpha version: try it, but keep your current protection. The interface is in French for now.</p>
+  <div class="large"><table>
+    <thead><tr><th scope="col">System</th><th scope="col">File</th><th scope="col">Freezes the program</th></tr></thead>
+    <tbody>
+      <tr><td>Windows 10 and 11</td><td><a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="Vigie-windows.zip">Vigie-windows.zip</a></td><td>yes</td></tr>
+      <tr><td>Linux, x86-64</td><td><a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="Vigie-linux.tar.gz">Vigie-linux.tar.gz</a></td><td>with systemd and Linux 5.17 or later</td></tr>
+      <tr><td>Mac with Apple silicon</td><td><a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="Vigie-macos.zip">Vigie-macos.zip</a></td><td>macOS 13 or later</td></tr>
+      <tr><td>Intel Mac</td><td><a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="Vigie-macos-intel.zip">Vigie-macos-intel.zip</a></td><td>macOS 13 or later</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:1.5rem">The programs are not signed yet: your system asks for confirmation on first launch. To check a file, compare its hash with <a href="https://github.com/asaphfelix03-beep/vigie/releases" data-fichier="SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+  <details>
+    <summary>Windows</summary>
+    <ol><li>Unzip <code>Vigie-windows.zip</code>.</li><li>Open <code>Vigie.exe</code>. If Windows says “Unknown publisher”, choose “More info”, then “Run anyway”.</li><li>Click <span lang="fr">«&nbsp;Protéger Documents, Images et Bureau&nbsp;»</span> to protect your Documents, Pictures and Desktop.</li><li>To freeze programs, click <span lang="fr">«&nbsp;Activer la protection renforcée…&nbsp;»</span> (enhanced protection).</li></ol>
+  </details>
+  <details>
+    <summary>Linux</summary>
+    <ol><li>In a terminal: <code>tar xzf Vigie-linux.tar.gz &amp;&amp; ./Vigie/Vigie</code></li><li>Click <span lang="fr">«&nbsp;Protéger Documents, Images et Bureau&nbsp;»</span> to protect your Documents, Pictures and Desktop.</li><li>To freeze programs, click <span lang="fr">«&nbsp;Activer la protection renforcée…&nbsp;»</span> and enter your password.</li></ol>
+  </details>
+  <details>
+    <summary>macOS</summary>
+    <ol><li>Unzip the file, then right-click <code>Vigie</code> and choose “Open”. If macOS refuses, allow Vigie in System Settings, Privacy &amp; Security.</li><li>Click <span lang="fr">«&nbsp;Protéger Documents, Images et Bureau&nbsp;»</span> to protect your Documents, Pictures and Desktop.</li><li>To freeze programs, click <span lang="fr">«&nbsp;Activer la protection renforcée…&nbsp;»</span>, then add <code>vigie-service</code> to Full Disk Access. Vigie opens the page and shows the file.</li></ol>
+  </details>
+</div></section>
+<section><div class="cadre">
+  <h2>What was measured</h2>
+  <p>The files come from public corpora, and 30 real ransomware families encrypted those of NapierOne. The freeze trials use simulated ransomware.</p>
+  <div class="large"><table>
+    <tbody>
+      <tr><td>Files encrypted by real ransomware, recognised without the original</td><td>1,132 of 1,156</td></tr>
+      <tr><td>The same, original known</td><td>770 of 771</td></tr>
+      <tr><td>Healthy files never seen before, wrongly flagged</td><td>3 of 977</td></tr>
+      <tr><td>Attacking programs frozen, on all three systems</td><td>all</td></tr>
+      <tr><td>Programs wrongly frozen in those trials</td><td>none</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:1.5rem"><a href="https://github.com/asaphfelix03-beep/vigie/blob/vigie-2/README.en.md#how-it-performs">Method and full tables</a></p>
+</div></section>
+<section><div class="cadre">
+  <h2>Before you rely on it</h2>
+  <ul>
+    <li>Vigie replaces neither an antivirus nor a backup on an unplugged disk.</li>
+    <li>The freeze comes after the first files are hit. A very fast attack, or one split between several programs, can reach many more: that is what the backup copies are for.</li>
+    <li>An attacker with administrator rights can stop Vigie and delete its copies.</li>
+    <li>On macOS, the Full Disk Access permission has not been tried on an ordinary user's Mac yet. Feedback is welcome.</li>
+  </ul>
+</div></section>
+</main>
+<footer><div class="cadre">
+  <p>Vigie is a personal project, free, under the MIT licence.</p>
+  <a href="https://github.com/asaphfelix03-beep/vigie">Source code</a><a href="https://github.com/asaphfelix03-beep/vigie/issues/new/choose">Report a problem</a><a href="https://github.com/asaphfelix03-beep/vigie/discussions">Ask a question</a><a href="https://github.com/asaphfelix03-beep/vigie/blob/vigie-2/SECURITY.md">Report a vulnerability</a>
+</div></footer>
+<script src="../site.js"></script>
+</body>
+</html>
