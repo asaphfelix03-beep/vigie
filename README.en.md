@@ -41,7 +41,7 @@ Download a package from [Releases](https://github.com/asaphfelix03-beep/vigie/re
 The programs are not signed yet, so your system will ask for confirmation. Compare the file hash with
 `SHA256SUMS.txt`. Since alpha.5, each package also carries a GitHub attestation:
 `gh attestation verify Vigie-windows.zip --repo asaphfelix03-beep/vigie` proves it was built by GitHub
-Actions from this repository. From source, on any system: `pip install .` then `vigie-app`.
+Actions from this repository. See the [Code signing policy](docs/SIGNATURE.md). From source, on any system: `pip install .` then `vigie-app`.
 
 In the app, « Protéger Documents, Images et Bureau » protects your Documents, Pictures and Desktop.
 « Activer la protection renforcée… » installs the service that freezes programs; it asks for

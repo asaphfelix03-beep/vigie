@@ -40,7 +40,7 @@ signé le temps de l'analyser : Avast (CyberCapture) a retenu `Vigie.exe` puis l
 nos essais. Comparez l'empreinte du fichier avec `SHA256SUMS.txt`, publié avec chaque version, et
 signalez le faux positif à l'éditeur de l'antivirus si le blocage persiste. Depuis l'alpha.5, chaque paquet porte
 aussi une attestation de GitHub : `gh attestation verify Vigie-windows.zip --repo asaphfelix03-beep/vigie`
-prouve qu'il a été construit par GitHub Actions à partir de ce dépôt ([détails](docs/SIGNATURE.md)).
+prouve qu'il a été construit par GitHub Actions à partir de ce dépôt ([politique de signature du code, *Code signing policy*](docs/SIGNATURE.md)).
 Depuis les sources, partout : `pip install .` puis `vigie-app`.
 
 ## Utiliser
