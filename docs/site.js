@@ -1,5 +1,5 @@
 // À chaque version : changer VERSION. Sans JavaScript, les liens mènent à la page des versions.
-const VERSION = "v2.0.0-alpha.4";
+const VERSION = "v2.0.0-alpha.5";
 const BASE = `https://github.com/asaphfelix03-beep/vigie/releases/download/${VERSION}/`;
 for (const a of document.querySelectorAll("[data-fichier]")) a.href = BASE + a.dataset.fichier;
 
