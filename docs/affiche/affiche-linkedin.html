@@ -3,7 +3,9 @@
 <meta charset="utf-8">
 <title>Vigie, affiche LinkedIn</title>
 <!-- Rendu : chrome --headless --screenshot=affiche-linkedin.png --window-size=1080,1350
-     --force-device-scale-factor=2 --hide-scrollbars affiche-linkedin.html -->
+     --force-device-scale-factor=2 --hide-scrollbars affiche-linkedin.html
+     Aperçu des liens (apercu-github.png) : --window-size=1280,640, facteur 1, affiche-linkedin.html?large -->
+
 <style>
   :root { --glace: #EAF2F8; --encre: #0B2540; --givre: #8EC5E6; --alerte: #B42318; --blanc: #FFFFFF; }
   * { margin: 0; box-sizing: border-box; }
@@ -29,7 +31,19 @@
   .legende { font-size: 20px; line-height: 1.3; margin-top: 8px; font-weight: 350; max-width: 21ch; }
   .lien { justify-self: end; align-self: end; text-align: right; font-size: 21px; line-height: 1.4; font-weight: 350; }
   .lien b { display: block; font-size: 24px; font-weight: 600; color: var(--givre); }
+  /* ?large : aperçu des liens partagés et de GitHub, 1280×640 (apercu-github.png) */
+  .large body { width: 1280px; height: 640px; grid-template-columns: 1fr 400px; grid-template-rows: auto 1fr auto; }
+  .large header { padding: 40px 0 0 64px; font-size: 30px; }
+  .large header span { margin-left: 24px; }
+  .large h1 { padding: 30px 0 0 64px; font-size: 68px; }
+  .large main { display: block; grid-column: 2; grid-row: 1 / 3; padding: 40px 64px 0 0; }
+  .large ul { display: none; }
+  .large .fenetre { height: 394px; }
+  .large .fenetre img { margin-top: -26px; }
+  .large footer { grid-column: 1 / 3; padding: 26px 64px 30px; }
+  .large .chiffre { font-size: 46px; }
 </style>
+<script>if (location.search === "?large") document.documentElement.className = "large";</script>
 <body>
 <header><img src="../icone.png" alt="">Vigie<span>Gratuit et open source</span></header>
 <h1>Un rançongiciel chiffre<br>vos fichiers. <em>Vigie le gèle.</em></h1>
