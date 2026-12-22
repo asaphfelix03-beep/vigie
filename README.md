@@ -20,6 +20,8 @@ fichiers touchés.
   <img src="docs/images/alerte.png" width="40%" alt="Alerte : Vigie a arrêté un programme qui bloquait vos fichiers">
 </p>
 
+**[Télécharger Vigie](https://asaphfelix03-beep.github.io/vigie/)** · Si Vigie vous est utile, une ⭐ en haut de cette page aide d'autres personnes à le trouver.
+
 ## Installer
 
 Téléchargez la dernière version dans la page

@@ -16,6 +16,8 @@ Vigie is an alpha version. It does not replace an antivirus or an offline backup
 the detailed documentation are in French for now;
 [help with an English interface is welcome](https://github.com/asaphfelix03-beep/vigie/issues).
 
+**[Download Vigie](https://asaphfelix03-beep.github.io/vigie/en/)** · If Vigie is useful to you, a ⭐ at the top of this page helps others find it.
+
 ## Why another detector
 
 | Common limit | What Vigie does |
