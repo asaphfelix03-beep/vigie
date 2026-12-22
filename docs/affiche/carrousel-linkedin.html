@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Vigie, carrousel LinkedIn</title>
+<!-- Carrousel LinkedIn, 6 pages de 1080×1350, même dessin que affiche-linkedin.html.
+     PDF : chrome --headless --no-pdf-header-footer --print-to-pdf=carrousel-linkedin.pdf carrousel-linkedin.html
+     Contrôle : --screenshot --window-size=1080,8100 (les 6 pages à la suite) -->
+
+<style>
+  :root { --glace: #EAF2F8; --encre: #0B2540; --givre: #8EC5E6; --alerte: #B42318; --blanc: #FFFFFF; }
+  @page { size: 1080px 1350px; margin: 0; }
+  * { margin: 0; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { width: 1080px; background: var(--glace); color: var(--encre); font-family: Bahnschrift, "DIN Alternate", sans-serif; }
+  section { width: 1080px; height: 1350px; overflow: hidden; display: flex; flex-direction: column;
+            padding: 56px 72px 64px; break-after: page; }
+  header { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 700; }
+  header img { width: 48px; height: 48px; }
+  header span { margin-left: auto; font-size: 24px; font-weight: 400; }
+  h1 { margin-top: 64px; font-size: 88px; line-height: 1; font-weight: 600; font-stretch: 85%; letter-spacing: -.015em; }
+  .une h1 { font-size: 100px; }
+  .une .fichier { margin: auto 0; }
+  h1 em { font-style: normal; display: block; color: var(--alerte); margin-top: 14px; }
+  .texte { margin-top: 40px; font-size: 40px; line-height: 1.3; font-weight: 350; }
+  .suite { font-size: 30px; font-weight: 400; }
+
+  /* Un fichier dessiné en blocs : bleu clair intact, rouge chiffré, bleu nuit « a l'air aléatoire » */
+  .fichier { margin-top: 56px; }
+  .fichier b { display: block; font-size: 32px; font-weight: 600; margin-bottom: 14px; }
+  .blocs { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; }
+  .blocs i { aspect-ratio: 1; border-radius: 5px; background: var(--givre); }
+  .blocs i.x { background: var(--alerte); }
+  .blocs.dense i { background: var(--encre); }
+  .legende { display: flex; gap: 40px; margin-top: 24px; font-size: 30px; font-weight: 350; }
+  .legende i { display: inline-block; width: 22px; height: 22px; border-radius: 4px; vertical-align: -3px; margin-right: 10px; background: var(--givre); }
+  .legende i.x { background: var(--alerte); }
+
+  .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 56px; }
+  .cas { background: var(--blanc); border-radius: 10px; padding: 32px 32px 36px; }
+  .cas h2 { font-size: 44px; font-weight: 600; font-stretch: 90%; color: var(--alerte); }
+  .cas .blocs { grid-template-columns: repeat(8, 1fr); gap: 7px; margin: 24px 0; }
+  .cas .nom { font-size: 28px; font-weight: 600; }
+  .cas p { font-size: 31px; line-height: 1.35; font-weight: 350; margin-top: 10px; }
+
+  .verdicts { list-style: none; padding: 0; margin-top: 44px; }
+  .verdicts li { display: grid; grid-template-columns: 260px 1fr; gap: 24px; padding: 26px 0; border-top: 2px solid var(--givre);
+                 font-size: 34px; line-height: 1.3; font-weight: 350; }
+  .verdicts li:last-child { border-bottom: 2px solid var(--givre); }
+  .verdicts b { font-weight: 600; }
+  .verdicts .alerte { color: var(--alerte); font-weight: 600; }
+  .rangee { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 20px; margin-top: 18px; font-size: 32px; }
+
+  .etapes { display: grid; grid-template-columns: 1fr 440px; gap: 48px; margin-top: 56px; align-items: start; }
+  .etapes ol { list-style: none; padding: 0; counter-reset: e; }
+  .etapes li { counter-increment: e; padding: 22px 0 26px; border-top: 2px solid var(--givre); }
+  .etapes li:last-child { border-bottom: 2px solid var(--givre); }
+  .etapes li b { display: block; font-size: 40px; line-height: 1.1; font-weight: 600; font-stretch: 90%; }
+  .etapes li b::before { content: counter(e) ". "; color: var(--alerte); }
+  .etapes li p { font-size: 31px; line-height: 1.35; margin-top: 8px; font-weight: 350; }
+  .fenetre { overflow: hidden; border-radius: 10px; background: var(--blanc);
+             box-shadow: 0 2px 4px rgba(11, 37, 64, .12), 0 28px 60px -18px rgba(11, 37, 64, .45); }
+  .fenetre img { display: block; width: 100%; margin-top: -28px; }
+
+  .fin { background: var(--encre); color: var(--blanc); }
+  .fin h1 { color: var(--blanc); }
+  .chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 48px; margin-top: 64px; }
+  .chiffres .chiffre { font-size: 110px; font-weight: 600; line-height: 1; font-stretch: 90%; }
+  .chiffres p { font-size: 31px; line-height: 1.3; font-weight: 350; margin-top: 14px; }
+  .chiffres .large { grid-column: 1 / 3; border-top: 2px solid rgba(142, 197, 230, .4); padding-top: 32px; }
+  .chiffres .large b { display: block; font-size: 52px; font-weight: 600; font-stretch: 90%; }
+  .appel { margin-top: auto; font-size: 36px; line-height: 1.4; font-weight: 350; }
+  .appel b { display: block; font-size: 46px; font-weight: 600; color: var(--givre); margin-top: 8px; }
+</style>
+<body>
+
+<section class="une">
+  <header><img src="../icone.png" alt="">Vigie<span>1 / 6</span></header>
+  <h1>Les rançongiciels ne chiffrent plus vos fichiers en entier. <em>Voici comment les repérer quand même.</em></h1>
+  <div class="fichier">
+    <div class="blocs"><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i></div>
+  </div>
+  <p class="suite">Faites défiler</p>
+</section>
+
+<section>
+  <header><img src="../icone.png" alt="">Vigie<span>2 / 6</span></header>
+  <h1>Le piège : ne chiffrer que des morceaux</h1>
+  <p class="texte">LockBit, BlackCat ou Black Basta brouillent quelques blocs de chaque fichier au lieu du fichier entier. C'est plus rapide, et plus discret.</p>
+  <div class="fichier">
+    <b>contrat.pdf, après l'attaque</b>
+    <div class="blocs"><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i></div>
+    <p class="legende"><span><i></i>bloc intact</span><span><i class="x"></i>bloc chiffré</span></p>
+  </div>
+  <p class="texte">Le document est perdu. Pourtant, vu de loin, il ressemble encore à un fichier normal.</p>
+</section>
+
+<section>
+  <header><img src="../icone.png" alt="">Vigie<span>3 / 6</span></header>
+  <h1>Pourquoi tant de détecteurs se trompent</h1>
+  <p class="texte">Ils cherchent des données qui ont l'air aléatoires. Ce raisonnement échoue dans les deux sens.</p>
+  <div class="deux">
+    <div class="cas">
+      <h2>L'attaque passe</h2>
+      <div class="blocs"><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="x"></i><i></i></div>
+      <p class="nom">contrat.pdf, chiffré à 20 %</p>
+      <p>Trop peu de hasard dans le fichier : rien ne se déclenche.</p>
+    </div>
+    <div class="cas">
+      <h2>L'alarme sonne pour rien</h2>
+      <div class="blocs dense"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="nom">vacances.jpg, photos.zip</p>
+      <p>Une photo ou une archive compressée a toujours l'air aléatoire, même intacte.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <header><img src="../icone.png" alt="">Vigie<span>4 / 6</span></header>
+  <h1>Vigie vérifie si le fichier est encore valide</h1>
+  <p class="texte">Un PDF doit garder la structure d'un PDF, une photo celle d'une photo. Vigie lit chaque fichier bloc par bloc et le compare à son état d'avant.</p>
+  <div class="fichier">
+    <div class="rangee"><span>Avant</span><div class="blocs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="rangee"><span>Maintenant</span><div class="blocs"><i></i><i class="x"></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i><i></i><i class="x"></i><i></i><i></i></div></div>
+  </div>
+  <ul class="verdicts">
+    <li><b>vacances.jpg</b><span>Structure JPEG intacte : rien à signaler.</span></li>
+    <li><b>contrat.pdf</b><span><span class="alerte">Alerte :</span> trois blocs ne ressemblent plus à du PDF.</span></li>
+  </ul>
+</section>
+
+<section>
+  <header><img src="../icone.png" alt="">Vigie<span>5 / 6</span></header>
+  <h1>Puis il agit, dans cet ordre</h1>
+  <div class="etapes">
+    <ol>
+      <li><b>Il gèle le programme</b><p>Celui qui abîme vos fichiers, sous Windows, Linux et macOS. Il est suspendu : c'est vous qui décidez de l'arrêter.</p></li>
+      <li><b>Il vous dit quoi faire</b><p>Couper Internet, ne pas payer la rançon, se faire aider.</p></li>
+      <li><b>Il remet vos fichiers</b><p>Grâce aux copies de secours qu'il garde de vos documents.</p></li>
+    </ol>
+    <div class="fenetre"><img src="../images/alerte.png" alt="Alerte de Vigie : un programme qui bloquait vos fichiers a été arrêté"></div>
+  </div>
+</section>
+
+<section class="fin">
+  <header><img src="../icone.png" alt="">Vigie<span>6 / 6</span></header>
+  <h1>Mesuré, pas promis</h1>
+  <div class="chiffres">
+    <div><p class="chiffre">97,9&nbsp;%</p><p>des fichiers chiffrés par 30 rançongiciels réels sont reconnus, sans connaître l'original (corpus public NapierOne)</p></div>
+    <div><p class="chiffre">0,3&nbsp;%</p><p>de fausses alertes, sur 977 fichiers sains</p></div>
+    <div class="large"><b>Gelé à chaque essai</b><p>Le programme d'attaque de mes essais, sous Windows, Linux et macOS.</p></div>
+  </div>
+  <p class="appel">Gratuit, open source, rien n'est envoyé sur Internet. Vos critiques m'intéressent.<b>asaphfelix03-beep.github.io/vigie</b></p>
+</section>
+
+</body>
+</html>
