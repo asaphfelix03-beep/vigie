@@ -182,7 +182,7 @@ def test_halt_commands(monkeypatch):
     if sys.platform == "win32":
         assert calls == [["shutdown", "/h"], ["shutdown", "/s", "/f", "/t", "0"]]
     else:
-        assert len(calls) == 2 and calls[0][0] in ("systemctl", "osascript")
+        assert len(calls) == 2 and calls[0][0] in ("systemctl", "/usr/bin/osascript")
 
 
 def test_service_copies_are_read_back(tmp_path: Path):

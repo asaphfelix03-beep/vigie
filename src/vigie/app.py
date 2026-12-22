@@ -367,8 +367,8 @@ class App(tk.Tk):
         if sys.platform == "darwin" and self.guard and self.guard.errors:
             # macOS n'accorde l'accès aux fichiers que dans ses réglages, à la main.
             messagebox.showinfo("Vigie", self.guard.errors[-1], parent=self)
-            subprocess.run(["open", "-R", str(service.PROGRAM)])
-            subprocess.run(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"])
+            subprocess.run(["/usr/bin/open", "-R", str(service.PROGRAM)])
+            subprocess.run(["/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"])
 
     def _add(self, paths: list[str]) -> None:
         new = list(self.folders)
@@ -532,7 +532,7 @@ def open_folder(path: Path) -> None:
     if sys.platform == "win32":
         os.startfile(path)
     else:
-        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
+        subprocess.Popen(["/usr/bin/open" if sys.platform == "darwin" else "xdg-open", str(path)])
 
 
 def default_data_dir() -> Path:

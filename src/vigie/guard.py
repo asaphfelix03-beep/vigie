@@ -246,7 +246,7 @@ def halt_computer(hibernate: bool) -> bool:
     if sys.platform == "win32":
         cmd = ["shutdown", "/h"] if hibernate else ["shutdown", "/s", "/f", "/t", "0"]
     elif sys.platform == "darwin":
-        cmd = ["osascript", "-e", 'tell application "System Events" to shut down']
+        cmd = ["/usr/bin/osascript", "-e", 'tell application "System Events" to shut down']
     else:
         cmd = ["systemctl", "poweroff"]
     try:

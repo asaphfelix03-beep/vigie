@@ -236,7 +236,7 @@ REAL_LOTS = 8  # découpage pour le calcul en parallèle
 
 
 def _lot(p: Path) -> int:
-    return int(hashlib.md5(p.name.encode()).hexdigest(), 16) % REAL_LOTS
+    return int(hashlib.md5(p.name.encode(), usedforsecurity=False).hexdigest(), 16) % REAL_LOTS
 
 
 def _real_lot(args: tuple[str, int]) -> list[Sample]:

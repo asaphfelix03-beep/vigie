@@ -1,0 +1,25 @@
+# Une proposition groupée par mois et par écosystème. Rien n'est fusionné sans relecture : les tests
+# (tests.yml) tournent sur chaque proposition. Les actions restent fixées par empreinte de commit.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directories: [/service, /moteur]
+    schedule:
+      interval: monthly
+    groups:
+      rust:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
