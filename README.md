@@ -38,8 +38,10 @@ Les programmes ne sont pas signés : Windows affiche « Éditeur inconnu », mac
 confirmation au premier lancement. Certains antivirus mettent de côté un programme nouveau et non
 signé le temps de l'analyser : Avast (CyberCapture) a retenu `Vigie.exe` puis l'a jugé sain lors de
 nos essais. Comparez l'empreinte du fichier avec `SHA256SUMS.txt`, publié avec chaque version, et
-signalez le faux positif à l'éditeur de l'antivirus si le blocage persiste. Depuis les sources, partout : `pip install .` puis
-`vigie-app`.
+signalez le faux positif à l'éditeur de l'antivirus si le blocage persiste. Depuis l'alpha.5, chaque paquet porte
+aussi une attestation de GitHub : `gh attestation verify Vigie-windows.zip --repo asaphfelix03-beep/vigie`
+prouve qu'il a été construit par GitHub Actions à partir de ce dépôt ([détails](docs/SIGNATURE.md)).
+Depuis les sources, partout : `pip install .` puis `vigie-app`.
 
 ## Utiliser
 
