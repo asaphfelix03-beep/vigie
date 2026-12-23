@@ -372,3 +372,16 @@ def test_version_order():
     assert k("v2.0.0-alpha.6") == k("2.0.0a6") > k("v2.0.0-alpha.5")
     assert k("v2.0.0") > k("v2.0.0-alpha.9") and k("v2.1.0-alpha.1") > k("v2.0.0")
     assert k("v2.0.0-alpha.10") > k("v2.0.0-alpha.9") and k("autre") < k("v0.0.1")
+
+
+def test_tls_without_build_machine_certs(monkeypatch):
+    """Paquet lancé chez l'utilisateur : le dossier de certificats de la machine de construction n'existe pas.
+    La vérification HTTPS reste complète, avec les certificats du système (hors Windows : son magasin)."""
+    import ssl
+    from vigie.app import tls_context
+    monkeypatch.setenv("SSL_CERT_FILE", "/nulle/part/cert.pem")
+    monkeypatch.setenv("SSL_CERT_DIR", "/nulle/part")
+    ctx = tls_context()
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
+    if sys.platform != "win32":
+        assert ctx.cert_store_stats()["x509_ca"] > 0

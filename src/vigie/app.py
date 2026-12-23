@@ -8,6 +8,7 @@ import json
 import os
 import queue
 import re
+import ssl
 import subprocess
 import sys
 import threading
@@ -38,13 +39,31 @@ def version_key(v: str) -> tuple[int, ...]:
     return int(major), int(minor), int(patch), 0 if alpha else 1, int(alpha or 0)
 
 
+# Certificats du système (macOS ; Debian, Ubuntu, Arch ; Fedora, RHEL ; openSUSE).
+CA_FILES = ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+            "/etc/ssl/ca-bundle.pem")
+
+
+def tls_context() -> ssl.SSLContext:
+    """Vérification HTTPS complète. Un Python empaqueté cherche ses certificats là où était la machine de
+    construction, souvent absente chez l'utilisateur (Mac, Fedora...) : on ajoute ceux du système."""
+    ctx = ssl.create_default_context()
+    if sys.platform != "win32":  # Windows : magasin de certificats du système, déjà chargé
+        ca = next((f for f in CA_FILES if os.path.isfile(f)), None)
+        if ca:
+            ctx.load_verify_locations(cafile=ca)
+    return ctx
+
+
 def latest_release(timeout: float = 10) -> str | None:
     """Étiquette de la dernière version publiée (les alphas comprises). Seul appel réseau de Vigie,
     et seulement quand l'utilisateur le demande : rien sur lui ni sur ses fichiers n'est envoyé."""
     req = urllib.request.Request(RELEASES, headers={"Accept": "application/vnd.github+json", "User-Agent": "Vigie"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=tls_context()) as r:
         releases = json.load(r)
     return max((x["tag_name"] for x in releases if not x.get("draft")), key=version_key, default=None)
+
+
 FONT = {"win32": "Segoe UI", "darwin": "Helvetica Neue"}.get(sys.platform, "DejaVu Sans")
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 ADVICE = (
