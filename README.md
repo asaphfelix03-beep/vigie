@@ -8,7 +8,7 @@
 **Français** · [English](README.en.md) · [Site et téléchargement](https://asaphfelix03-beep.github.io/vigie/)
 
 **Vigie prévient quand un programme est en train de bloquer vos fichiers, l'arrête, et vous aide à
-les récupérer.** Gratuit, open source, rien n'est envoyé sur Internet.
+les récupérer.** Gratuit, open source, rien sur vous ni sur vos fichiers ne quitte l'ordinateur.
 
 Un rançongiciel (ransomware) chiffre vos documents et vos photos, puis réclame de l'argent. Vigie
 surveille vos dossiers, garde des copies de secours et affiche une alerte claire dès les premiers

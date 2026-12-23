@@ -6,4 +6,4 @@ d'écriture, renommages, fichiers-pièges) pour stopper un chiffrement de masse,
 y compris lorsqu'il est intermittent ou encodé pour masquer son entropie.
 """
 
-__version__ = "1.1.0"
+__version__ = "2.0.0a6"

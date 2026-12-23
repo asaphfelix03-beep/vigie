@@ -7,21 +7,44 @@ import ctypes
 import json
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
 import time
 import tkinter as tk
+import urllib.request
+import webbrowser
 import zlib
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import guard as g, service
+from . import __version__, guard as g, service
 from .features import analyze
 from .model import FileClassifier
 
 BG, CARD, INK, MUTED = "#F4F5F7", "#FFFFFF", "#1B1F24", "#59636E"
 GREEN, RED, AMBER, BLUE = "#1A7F37", "#B42318", "#9A6700", "#0B5CAD"
+RELEASES = "https://api.github.com/repos/asaphfelix03-beep/vigie/releases?per_page=10"
+DOWNLOAD = "https://asaphfelix03-beep.github.io/vigie/"
+
+
+def version_key(v: str) -> tuple[int, ...]:
+    """« v2.0.0-alpha.6 » (étiquette GitHub) ou « 2.0.0a6 » : une version finale passe après ses alphas."""
+    m = re.match(r"v?(\d+)\.(\d+)\.(\d+)(?:-?a(?:lpha)?\.?(\d+))?", v)
+    if not m:
+        return (0,)
+    major, minor, patch, alpha = m.groups()
+    return int(major), int(minor), int(patch), 0 if alpha else 1, int(alpha or 0)
+
+
+def latest_release(timeout: float = 10) -> str | None:
+    """Étiquette de la dernière version publiée (les alphas comprises). Seul appel réseau de Vigie,
+    et seulement quand l'utilisateur le demande : rien sur lui ni sur ses fichiers n'est envoyé."""
+    req = urllib.request.Request(RELEASES, headers={"Accept": "application/vnd.github+json", "User-Agent": "Vigie"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        releases = json.load(r)
+    return max((x["tag_name"] for x in releases if not x.get("draft")), key=version_key, default=None)
 FONT = {"win32": "Segoe UI", "darwin": "Helvetica Neue"}.get(sys.platform, "DejaVu Sans")
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 ADVICE = (
@@ -219,6 +242,12 @@ class App(tk.Tk):
         self._label(foot, "Vigie complète votre antivirus, il ne le remplace pas. Gardez aussi une copie de vos fichiers "
                           "sur un disque débranché : c'est la seule qu'un pirate ne peut pas atteindre.",
                     9, color=MUTED, wrap=660).pack(fill="x", pady=(8, 0))
+        about = tk.Frame(foot, bg=BG)
+        about.pack(fill="x", pady=(8, 0))
+        self._label(about, f"Version {__version__.replace('a', '-alpha.')}", 9, color=MUTED, wrap=0).pack(side="left")
+        tk.Button(about, text="Vérifier les mises à jour", command=self._check_updates, font=(FONT, 9, "underline"),
+                  relief="flat", bd=0, bg=BG, fg=BLUE, activebackground=BG, activeforeground=INK,
+                  cursor="hand2").pack(side="left", padx=(12, 0))
 
     def _refresh(self) -> None:
         for w in self.list_frame.winfo_children():
@@ -394,6 +423,32 @@ class App(tk.Tk):
             self._change_folders([f for f in self.folders if f != folder])
 
     # ------------------------------------------------------------- outils
+    def _check_updates(self) -> None:
+        self._say("Recherche d'une nouvelle version…", MUTED)
+
+        def work():
+            try:
+                tag, ok = latest_release(), True
+            except (OSError, ValueError, KeyError, TypeError):  # hors ligne, GitHub indisponible, réponse inattendue
+                tag, ok = None, False
+            self._post(self._updates_found, ok, tag)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _updates_found(self, ok: bool, tag: str | None) -> None:
+        if ok and tag and version_key(tag) > version_key(__version__):
+            self._say(f"Nouvelle version disponible : {tag}.", BLUE)
+            if messagebox.askyesno("Vigie", f"Une nouvelle version de Vigie est disponible ({tag}).\n\n"
+                                            "Ouvrir la page de téléchargement ?", parent=self):
+                webbrowser.open(DOWNLOAD)
+        elif ok:
+            self._say("Vous avez la dernière version de Vigie.", GREEN)
+        else:
+            self._say("Impossible de joindre GitHub pour l'instant.", AMBER)
+            if messagebox.askyesno("Vigie", "Impossible de vérifier depuis l'application.\n\n"
+                                            "Ouvrir la page de téléchargement dans le navigateur ?", parent=self):
+                webbrowser.open(DOWNLOAD)
+
     def _say(self, text: str, color=INK) -> None:
         self.message.configure(text=text, fg=color)
 

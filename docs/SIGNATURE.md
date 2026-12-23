@@ -36,7 +36,8 @@ actions utilisées sont fixées par empreinte de commit.
 ## Vie privée (Privacy policy)
 
 Vigie ne transmet aucune information à d'autres systèmes en réseau. L'analyse, les copies de secours et
-les journaux restent sur votre ordinateur.
+les journaux restent sur votre ordinateur. Seul le bouton « Vérifier les mises à jour », quand vous cliquez
+dessus, demande à GitHub le numéro de la dernière version publiée : rien sur vous ni sur vos fichiers n'est envoyé.
 
 *This program will not transfer any information to other networked systems unless specifically requested
 by the user or the person installing or operating it.*

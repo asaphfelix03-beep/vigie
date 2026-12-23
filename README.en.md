@@ -8,7 +8,7 @@
 [Français](README.md) · **English** · [Website](https://asaphfelix03-beep.github.io/vigie/en/)
 
 **Vigie notices when a program is encrypting your files, freezes that program, and helps you get the
-files back.** Free, open source, nothing is sent over the Internet.
+files back.** Free, open source, nothing about you or your files leaves the computer.
 
 <p align="center"><img src="docs/affiche/apercu-en.png" width="85%" alt="150 documents, 18 of them encrypted before Vigie froze the program"></p>
 

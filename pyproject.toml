@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vigie"
-version = "2.0.0a4"
+version = "2.0.0a6"
 description = "Vigie : détection précoce de ransomware résistante au chiffrement intermittent et aux faux positifs de compression"
 readme = "README.md"
 requires-python = ">=3.10"

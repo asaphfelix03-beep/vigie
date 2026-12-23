@@ -363,3 +363,12 @@ def test_autostart_and_folders_outside_windows(tmp_path: Path, monkeypatch):
     assert folder_problem("/usr/share", tmp_path / "donnees")
     (tmp_path / "Documents").mkdir()
     assert folder_problem(tmp_path / "Documents", tmp_path / "donnees") is None
+
+
+def test_version_order():
+    """Le bouton « Vérifier les mises à jour » compare l'étiquette GitHub à la version installée."""
+    from vigie.app import version_key as k
+
+    assert k("v2.0.0-alpha.6") == k("2.0.0a6") > k("v2.0.0-alpha.5")
+    assert k("v2.0.0") > k("v2.0.0-alpha.9") and k("v2.1.0-alpha.1") > k("v2.0.0")
+    assert k("v2.0.0-alpha.10") > k("v2.0.0-alpha.9") and k("autre") < k("v0.0.1")
