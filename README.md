@@ -43,6 +43,10 @@ aussi une attestation de GitHub : `gh attestation verify Vigie-windows.zip --rep
 prouve qu'il a été construit par GitHub Actions à partir de ce dépôt ([politique de signature du code, *Code signing policy*](docs/SIGNATURE.md)).
 Depuis les sources, partout : `pip install .` puis `vigie-app`.
 
+**Mettre à jour** : le bouton « Vérifier les mises à jour », en bas de la fenêtre, indique s'il existe une
+version plus récente (depuis l'alpha.6). Téléchargez-la et remplacez l'ancien dossier : les réglages et les
+copies de secours sont gardés.
+
 ## Utiliser
 
 1. Cliquez sur « Protéger Documents, Images et Bureau », ou choisissez un dossier.

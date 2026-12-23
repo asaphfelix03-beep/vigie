@@ -43,6 +43,10 @@ The programs are not signed yet, so your system will ask for confirmation. Compa
 `gh attestation verify Vigie-windows.zip --repo asaphfelix03-beep/vigie` proves it was built by GitHub
 Actions from this repository. See the [Code signing policy](docs/SIGNATURE.md). From source, on any system: `pip install .` then `vigie-app`.
 
+**Updating**: the « Vérifier les mises à jour » (check for updates) button at the bottom of the window tells
+you when a newer version exists (since alpha.6). Download it and replace the old folder: settings and backup
+copies are kept.
+
 In the app, « Protéger Documents, Images et Bureau » protects your Documents, Pictures and Desktop.
 « Activer la protection renforcée… » installs the service that freezes programs; it asks for
 administrator rights once.
