@@ -385,3 +385,20 @@ def test_tls_without_build_machine_certs(monkeypatch):
     assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
     if sys.platform != "win32":
         assert ctx.cert_store_stats()["x509_ca"] > 0
+
+
+def test_restore_library_path(monkeypatch):
+    """Paquet Linux : les programmes lancés par Vigie retrouvent le LD_LIBRARY_PATH d'avant PyInstaller."""
+    from vigie.app import restore_library_path
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    env = {"LD_LIBRARY_PATH": "/tmp/_MEI", "LD_LIBRARY_PATH_ORIG": "/opt/lib"}
+    restore_library_path(env)
+    assert env == {"LD_LIBRARY_PATH": "/opt/lib"}
+    env = {"LD_LIBRARY_PATH": "/tmp/_MEI", "HOME": "/h"}
+    restore_library_path(env)
+    assert env == {"HOME": "/h"}
+    monkeypatch.setattr(sys, "platform", "win32")
+    env = {"LD_LIBRARY_PATH": "/x"}
+    restore_library_path(env)
+    assert env == {"LD_LIBRARY_PATH": "/x"}

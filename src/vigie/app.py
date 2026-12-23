@@ -639,7 +639,20 @@ def _already_running(data: Path) -> bool:
 _lock = None
 
 
+def restore_library_path(env=os.environ) -> None:
+    """Paquet Linux (PyInstaller) : LD_LIBRARY_PATH pointe vers nos bibliothèques. Le navigateur et le
+    gestionnaire de fichiers lancés par Vigie en hériteraient et pourraient planter : on leur rend l'original."""
+    if not (getattr(sys, "frozen", False) and sys.platform.startswith("linux")):
+        return
+    orig = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if orig is None:
+        env.pop("LD_LIBRARY_PATH", None)
+    else:
+        env["LD_LIBRARY_PATH"] = orig
+
+
 def main() -> None:
+    restore_library_path()  # Vigie lui-même a déjà chargé les siennes au démarrage
     ap = argparse.ArgumentParser(prog="vigie-app")
     ap.add_argument("--reduit", action="store_true", help="démarrer fenêtre réduite")
     ap.add_argument("--donnees", type=Path, default=default_data_dir(),
