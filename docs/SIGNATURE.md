@@ -25,6 +25,10 @@ Les paquets sont fabriqués par GitHub Actions ([paquets.yml](../.github/workflo
 code public, à chaque étiquette de version. Aucun paquet n'est construit sur un ordinateur personnel. Les
 actions utilisées sont fixées par empreinte de commit.
 
+Chaque modification est analysée par CodeQL (Python, Rust, workflows GitHub). Dependabot signale les
+bibliothèques vulnérables et propose les correctifs. Les tests et l'essai réel du gel tournent sur
+Windows, Linux et macOS ([tests.yml](../.github/workflows/tests.yml)).
+
 ## Équipe (Team roles)
 
 - **Auteurs (Committers)** : [asaphfelix03-beep](https://github.com/asaphfelix03-beep).
