@@ -171,7 +171,8 @@ impl Read for Gzip<'_> {
     }
 }
 
-/// Flux bzip2 : plusieurs membres possibles ; ce qui les suit est ignoré, comme le fait Python.
+/// Flux bzip2 : plusieurs membres possibles ; ce qui les suit est ignoré, sauf s'il commence par « B »
+/// (même règle que `formats.decompressed` côté Python).
 struct Bzip2<'a> {
     inner: Option<bzip2::bufread::BzDecoder<BufReader<Slice<'a>>>>,
 }

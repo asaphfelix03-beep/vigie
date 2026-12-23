@@ -32,6 +32,7 @@ import os
 import struct
 import zipfile
 import zlib
+from contextlib import closing
 from dataclasses import asdict, dataclass, field
 from typing import Optional
 
@@ -413,11 +414,13 @@ def check_structure(fmt: str, path: str, head: bytes, tail: bytes, size: int, de
             if not deep:
                 return 1.0, 0.5
             # Contrôle profond : décompression intégrale => vérification du CRC final.
-            import gzip
-
-            opener = {"gzip": gzip.open, "bzip2": bz2.open, "xz": lzma.open}[fmt]
-            with opener(path, "rb") as f:
-                return 1.0, 0.5 if formats.drain(f, formats.EXPAND_MAX) is None else 1.0
+            budget = formats.EXPAND_MAX
+            with closing(formats.decompressed(path, fmt)) as chunks:
+                for chunk in chunks:
+                    budget -= len(chunk)
+                    if budget < 0:
+                        return 1.0, 0.5
+            return 1.0, 1.0
         if fmt == "zlib":
             zlib.decompressobj().decompress(head)
             if not deep:
