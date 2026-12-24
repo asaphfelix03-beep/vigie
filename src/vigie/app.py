@@ -26,7 +26,9 @@ from .model import FileClassifier
 
 BG, CARD, INK, MUTED = "#F4F5F7", "#FFFFFF", "#1B1F24", "#59636E"
 GREEN, RED, AMBER, BLUE = "#1A7F37", "#B42318", "#9A6700", "#0B5CAD"
-RELEASES = "https://api.github.com/repos/asaphfelix03-beep/vigie/releases?per_page=10"
+# Flux des versions publiées (alphas comprises). Pas l'API : 60 demandes par heure et par adresse IP,
+# vite atteintes derrière une adresse partagée (entreprise, opérateur mobile).
+RELEASES = "https://github.com/asaphfelix03-beep/vigie/releases.atom"
 DOWNLOAD = "https://asaphfelix03-beep.github.io/vigie/"
 
 
@@ -58,10 +60,10 @@ def tls_context() -> ssl.SSLContext:
 def latest_release(timeout: float = 10) -> str | None:
     """Étiquette de la dernière version publiée (les alphas comprises). Seul appel réseau de Vigie,
     et seulement quand l'utilisateur le demande : rien sur lui ni sur ses fichiers n'est envoyé."""
-    req = urllib.request.Request(RELEASES, headers={"Accept": "application/vnd.github+json", "User-Agent": "Vigie"})
+    req = urllib.request.Request(RELEASES, headers={"User-Agent": "Vigie"})
     with urllib.request.urlopen(req, timeout=timeout, context=tls_context()) as r:
-        releases = json.load(r)
-    return max((x["tag_name"] for x in releases if not x.get("draft")), key=version_key, default=None)
+        feed = r.read(1 << 20).decode("utf-8", "replace")
+    return max(re.findall(r"/releases/tag/([\w.\-]+)", feed), key=version_key, default=None)
 
 
 FONT = {"win32": "Segoe UI", "darwin": "Helvetica Neue"}.get(sys.platform, "DejaVu Sans")

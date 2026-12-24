@@ -404,6 +404,20 @@ def test_restore_library_path(monkeypatch):
     assert env == {"LD_LIBRARY_PATH": "/x"}
 
 
+def test_latest_release_reads_feed(monkeypatch):
+    """Le flux Atom de GitHub (pas l'API, limitée par adresse IP) : la plus haute étiquette, alphas comprises."""
+    import io
+    import urllib.request
+    from vigie import app
+    feed = (b'<link href="https://github.com/x/vigie/releases/tag/v2.0.0-alpha.9"/>'
+            b'<link href="https://github.com/x/vigie/releases/tag/v2.0.0-alpha.10"/>'
+            b'<link href="https://github.com/x/vigie/releases/tag/v1.1.0"/>')
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: io.BytesIO(feed))
+    assert app.latest_release() == "v2.0.0-alpha.10"
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: io.BytesIO(b"<feed/>"))
+    assert app.latest_release() is None
+
+
 def test_update_check_without_window(monkeypatch, tmp_path):
     """« --essai-maj » : le paquet construit vérifie les mises à jour sans fenêtre (essai de paquets.yml)."""
     from vigie import app
