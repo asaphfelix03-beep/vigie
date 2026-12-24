@@ -402,3 +402,16 @@ def test_restore_library_path(monkeypatch):
     env = {"LD_LIBRARY_PATH": "/x"}
     restore_library_path(env)
     assert env == {"LD_LIBRARY_PATH": "/x"}
+
+
+def test_update_check_without_window(monkeypatch, tmp_path):
+    """« --essai-maj » : le paquet construit vérifie les mises à jour sans fenêtre (essai de paquets.yml)."""
+    from vigie import app
+    out = tmp_path / "maj.txt"
+    monkeypatch.setattr(sys, "argv", ["vigie-app", "--essai-maj", str(out)])
+    monkeypatch.setattr(app, "latest_release", lambda: "v2.0.0-alpha.6")
+    app.main()
+    assert out.read_text(encoding="utf-8").startswith("v2.0.0-alpha.6\nLD_LIBRARY_PATH=")
+    monkeypatch.setattr(app, "latest_release", lambda: 1 / 0)
+    app.main()
+    assert out.read_text(encoding="utf-8").startswith("erreur : ZeroDivisionError")

@@ -58,6 +58,24 @@ jobs:
           else
             find dist -name vigie-service -type f -perm -u+x | grep .
           fi
+      - name: Essai réel du paquet, comme chez un utilisateur - vérifier les mises à jour
+        shell: bash
+        timeout-minutes: 5
+        env:
+          # Les certificats de la machine de construction, absents chez l'utilisateur.
+          SSL_CERT_FILE: /nulle/part/cert.pem
+          SSL_CERT_DIR: /nulle/part
+        run: |
+          case "${{ runner.os }}" in
+            Windows) exe=dist/Vigie/Vigie.exe ;;
+            Linux) exe=dist/Vigie/Vigie ;;
+            macOS) exe=dist/Vigie.app/Contents/MacOS/Vigie ;;
+          esac
+          "$exe" --essai-maj essai-maj.txt
+          cat essai-maj.txt
+          head -1 essai-maj.txt | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+'
+          # Linux : le navigateur ouvert par Vigie ne doit pas recevoir les bibliothèques du paquet.
+          ! grep -q "dist/Vigie" essai-maj.txt
       - name: L'application macOS est bien signée (localement) et s'ouvre
         if: runner.os == 'macOS'
         run: |

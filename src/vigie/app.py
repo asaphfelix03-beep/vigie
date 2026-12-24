@@ -657,7 +657,15 @@ def main() -> None:
     ap.add_argument("--reduit", action="store_true", help="démarrer fenêtre réduite")
     ap.add_argument("--donnees", type=Path, default=default_data_dir(),
                     help="dossier des réglages et des copies de secours")
+    ap.add_argument("--essai-maj", type=Path, help=argparse.SUPPRESS)  # CI : le paquet construit, sans fenêtre
     a = ap.parse_args()
+    if a.essai_maj:
+        try:
+            tag = latest_release()
+        except Exception as e:  # noqa: BLE001 : paquet sans console, l'erreur va dans le fichier
+            tag = f"erreur : {e!r}"
+        a.essai_maj.write_text(f"{tag}\nLD_LIBRARY_PATH={os.environ.get('LD_LIBRARY_PATH', '')}\n", encoding="utf-8")
+        return
     if _already_running(a.donnees):
         root = tk.Tk()
         root.withdraw()
