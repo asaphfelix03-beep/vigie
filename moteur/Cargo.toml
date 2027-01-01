@@ -8,7 +8,7 @@ description = "Moteur de détection de rançongiciel de Vigie : validité du for
 [dependencies]
 bzip2 = "0.6.1"
 flate2 = "1.1.11"
-lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz"] }
+lzma-rust2 = { version = "0.27.0", default-features = false, features = ["std", "xz"] }
 regex = { version = "1.13.2", default-features = false, features = ["std", "perf"] }
 serde_json = "1.0.157"
 
